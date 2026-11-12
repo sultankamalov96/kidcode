@@ -4,11 +4,13 @@ import { Icon } from '../Icon';
 import { NumberPad } from './NumberPad';
 import { useLang, useT } from '../../i18n';
 import { useUi } from '../../store/ui';
-import { activeScene, findChar, useProject } from '../../store/project';
+import { activeScene, findChar, useActiveScene, useProject } from '../../store/project';
+import { imageUrl } from '../../library';
 import { setBlockValue } from '../../store/actions';
 import { BLOCKS, clampValue } from '../../model/blocks';
 import { MAX_RECORDINGS, MESSAGE_COLORS, type Block } from '../../model/types';
 import { getSounds, libName } from '../../library';
+import { cellOf } from '../../model/blocks';
 import { playDataUrl, playLibrarySound } from '../../audio';
 import { SingleBlock } from '../../workspace/BlockSvg';
 
@@ -34,6 +36,7 @@ export function ParamEditor() {
   const arg = ui.modalArg as Arg;
   const ch = useProject((s) => findChar(s.project, arg.charId));
   const sceneCount = useProject((s) => s.project.scenes.length);
+  const scene = useActiveScene();
   const block = ch?.scripts.find((s) => s.id === arg.scriptId) && findBlock(ch.scripts.find((s) => s.id === arg.scriptId)!.blocks, arg.blockId);
   const [num, setNum] = useState(String(block?.value ?? ''));
   const [text, setText] = useState(String(block?.value ?? ''));
@@ -123,6 +126,33 @@ export function ParamEditor() {
         </div>
       );
       break;
+    case 'cell': {
+      const cur = cellOf(Number(block.value ?? p.def));
+      const bg = imageUrl(scene.background);
+      const start = ch.start;
+      body = (
+        <>
+          <p className="muted small">{t('param.pickCell')}</p>
+          <div className="cell-picker" style={bg ? { backgroundImage: `url("${bg}")` } : undefined}>
+            {Array.from({ length: 300 }, (_, i) => {
+              const c = cellOf(i);
+              const on = c.x === cur.x && c.y === cur.y;
+              const home = Math.round(start.x) === c.x && Math.round(start.y) === c.y;
+              return (
+                <button
+                  key={i}
+                  className={'cell' + (on ? ' on' : '') + (home ? ' home' : '')}
+                  onClick={() => done(i)}
+                  aria-label={`${c.x + 1}, ${c.y + 1}`}
+                  title={`${c.x + 1}, ${c.y + 1}`}
+                />
+              );
+            })}
+          </div>
+        </>
+      );
+      break;
+    }
     case 'scene':
       body = (
         <div className="row big-choices">
@@ -134,7 +164,7 @@ export function ParamEditor() {
       break;
   }
   return (
-    <Modal title={<span className="param-title"><SingleBlock type={block.type} size={0.6} />{t('block.' + block.type)}</span>} onClose={ui.close}>
+    <Modal wide={p.kind === 'cell'} title={<span className="param-title"><SingleBlock type={block.type} size={0.6} />{t('block.' + block.type)}</span>} onClose={ui.close}>
       {body}
     </Modal>
   );

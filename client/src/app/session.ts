@@ -1,19 +1,16 @@
 // Жизненный цикл проекта: автосохранение, восстановление, предупреждение при закрытии вкладки.
 import { useProject } from '../store/project';
-import { createCharacter, createProject } from '../model/factory';
+import { buildTemplate } from '../templates';
+import { endRepeat, useRepeat } from './repeat';
 import { clearAutosave, loadAutosave, saveAutosave, type AutosaveRecord } from '../storage/idb';
-import { t } from '../i18n';
-import { getLibItem, libName } from '../library';
 import { useLang } from '../i18n';
 
 export const AUTOSAVE_DELAY = 2000;
 
-export function newProject() {
-  const lang = useLang.getState().lang;
-  const first = getLibItem('cat');
-  const ch = first ? createCharacter(libName(first.names, lang), { type: 'library', id: 'cat' }, 4, 9) : undefined;
-  const p = createProject(t('project.untitled'), ch);
-  p.scenes[0].background = { type: 'library', id: 'jailoo' };
+/** Новый проект из заготовки; по умолчанию — пустой с котом */
+export function newProject(templateId = 'empty') {
+  endRepeat();
+  const p = buildTemplate(templateId, useLang.getState().lang);
   useProject.getState().load(p);
   void clearAutosave();
 }
@@ -30,7 +27,8 @@ export function installSession() {
     clearTimeout(timer);
     timer = setTimeout(() => {
       const st = useProject.getState();
-      void saveAutosave({ project: st.project, savedAt: Date.now(), dirty: st.dirty }).catch(() => {});
+      const sample = useRepeat.getState().sample;
+      void saveAutosave({ project: st.project, savedAt: Date.now(), dirty: st.dirty, ...(sample ? { sample } : {}) }).catch(() => {});
     }, AUTOSAVE_DELAY);
   });
   window.addEventListener('beforeunload', (e) => {
@@ -47,3 +45,16 @@ export async function findRestorable(): Promise<AutosaveRecord | null> {
   const hasContent = r.project.scenes.some((s) => s.characters.length > 0 || s.texts.length > 0);
   return hasContent ? r : null;
 }
+
+/** Ссылка учителя: ?share=<токен>[&mode=repeat]. Возвращает токен и режим, а адрес очищает. */
+export function takeShareParams(): { token: string; mode: 'copy' | 'repeat' } | null {
+  const q = new URLSearchParams(location.search);
+  const token = q.get('share');
+  if (!token || !/^[a-f0-9]{32}$/.test(token)) return null;
+  const mode = q.get('mode') === 'repeat' ? 'repeat' : 'copy';
+  history.replaceState(null, '', location.pathname);
+  return { token, mode };
+}
+
+/** Параметры ссылки снимаются один раз при загрузке страницы */
+export const INITIAL_SHARE = typeof location !== 'undefined' ? takeShareParams() : null;

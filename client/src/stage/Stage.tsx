@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { Character, StageText } from '../model/types';
-import { GRID_H, GRID_W } from '../model/types';
+import { GRID_H, GRID_W, allFrames } from '../model/types';
 import { imageUrl } from '../library';
 import { useActiveScene, useProject } from '../store/project';
 import { setCharacterStart, updateText } from '../store/actions';
@@ -133,7 +133,7 @@ export function Stage({ presentation = false }: { presentation?: boolean }) {
   const renderChar = (c: Character) => {
     const s = interp.sprites.get(c.id);
     if (!s) return null;
-    const url = imageUrl(c.image);
+    const url = imageUrl(allFrames(c)[s.frame] ?? c.image);
     let cx = (s.x + 0.5) * CELL;
     let cy = (s.y + 0.5 - s.hop) * CELL;
     if (drag?.kind === 'char' && drag.id === c.id && drag.moved && !running) {

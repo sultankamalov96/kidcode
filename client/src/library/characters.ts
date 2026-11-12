@@ -305,9 +305,44 @@ const C: Array<[string, string, string, string, string, string]> = [
     `<rect x="40" y="4" width="20" height="10" fill="#f48fb1" ${O}/></g>`],
 ];
 
+// ── Дополнительные кадры анимации (блок «Следующий кадр») ──
+const closedEyes = (x1: number, x2: number, y: number) =>
+  `<path d="M${x1 - 5} ${y} Q${x1} ${y + 4} ${x1 + 5} ${y} M${x2 - 5} ${y} Q${x2} ${y + 4} ${x2 + 5} ${y}" fill="none" ${O} stroke-linecap="round"/>`;
+const svgOf = (id: string) => C.find((c) => c[0] === id)![5];
+/** Сжать по горизонтали вокруг центра — для взмаха крыльями */
+const squeeze = (inner: string, k: number) => `<g transform="translate(50 0) scale(${k} 1) translate(-50 0)">${inner}</g>`;
+const tilt = (inner: string, deg: number, cx = 50, cy = 60) => `<g transform="rotate(${deg} ${cx} ${cy})">${inner}</g>`;
+
+const FRAMES: Record<string, string[]> = {
+  cat: [
+    headAnimal('#ffb347', `<path d="M26 34 L28 8 L46 22Z M74 34 L72 8 L54 22Z" fill="#ffb347" ${O}/>`,
+      `<path d="M47 50 L53 50 L50 54Z" fill="#ff6b81"/><ellipse cx="50" cy="58" rx="5" ry="4" fill="#ff6b81" ${O}/><path d="M20 50 L34 52 M20 58 L34 56 M80 50 L66 52 M80 58 L66 56" ${O}/>` +
+      `<ellipse cx="80" cy="66" rx="8" ry="12" fill="#ffb347" ${O} transform="rotate(-30 80 66)"/>`).replace(eyes(40, 60, 40), closedEyes(40, 60, 40)),
+  ],
+  dog: [tilt(svgOf('dog').replace(smile(50, 58, 6), `<path d="M44 58 Q50 64 56 58 L54 70 Q50 74 46 70Z" fill="#ff6b81" ${O}/>`), 8)],
+  bird: [
+    `<ellipse cx="50" cy="56" rx="32" ry="28" fill="#4fc3f7" ${O}/><path d="M50 52 Q72 20 86 26 Q74 50 50 60Z" fill="#0288d1" ${O}/>` +
+    eyes(38, 56, 44, 5) + `<path d="M44 54 L56 54 L50 64Z" fill="#ffb300" ${O}/><line x1="42" y1="84" x2="40" y2="96" ${O}/><line x1="58" y1="84" x2="60" y2="96" ${O}/>`,
+  ],
+  butterfly: [squeeze(svgOf('butterfly'), 0.45)],
+  eagle: [svgOf('eagle').replace('M50 40 Q20 20 2 34 Q18 40 20 50 Q34 46 50 56 Q66 46 80 50 Q82 40 98 34 Q80 20 50 40Z', 'M50 44 Q24 60 8 78 Q26 72 30 62 Q40 58 50 56 Q60 58 70 62 Q74 72 92 78 Q76 60 50 44Z')],
+  fish: [svgOf('fish').replace('M70 50 L96 30 L96 70Z', 'M70 50 L92 22 L98 62Z').replace(smile(26, 60, 5), `<circle cx="22" cy="60" r="4" fill="#2b2b3a"/>`)],
+  horse: [tilt(svgOf('horse').replace(/<rect x="(\d+)" y="62" width="8" height="20" rx="3"/g, (_m, x) => `<rect x="${x}" y="62" width="8" height="20" rx="3" transform="rotate(${Number(x) < 50 ? 25 : -25} ${Number(x) + 4} 64)"`), -6)],
+  frog: [svgOf('frog').replace(smile(50, 64, 16), `<ellipse cx="50" cy="68" rx="14" ry="9" fill="#c62828" ${O}/>`).replace('cy="66" rx="36" ry="26"', 'cy="62" rx="34" ry="28"')],
+  ghost: [`<g transform="translate(0 -6)">${svgOf('ghost').replace('L72 84 L62 94 L50 84 L38 94 L28 84Z', 'L76 90 L64 84 L52 94 L40 84 L28 92Z')}</g>`],
+  robot: [svgOf('robot').replace('fill="#ef5350"/>', 'fill="#ffd54f"/>').replace(/fill="#4fc3f7"/g, 'fill="#66bb6a"').replace('<rect x="38" y="42" width="24" height="5" rx="2" fill="#2b2b3a"/>', `<path d="M38 42 Q50 52 62 42" fill="none" ${O}/>`)],
+  sun: [tilt(svgOf('sun'), 22.5, 50, 50).replace(eyes(42, 58, 46, 4), closedEyes(42, 58, 46))],
+  star: [svgOf('star').replace(eyes(42, 58, 48, 3.5), closedEyes(42, 58, 48)).replace('<path d="M50 6', '<path transform="translate(50 50) scale(1.08) translate(-50 -50)" d="M50 6')],
+  penguin: [tilt(svgOf('penguin'), 10, 50, 94) + `<path d="M20 50 L6 34 M80 50 L94 34" ${O}/>`],
+  chicken: [tilt(svgOf('chicken'), 18, 50, 90)],
+};
+
+const wrap = (inner: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -6 108 108">${inner}</svg>`;
+
 export const CHARACTERS: LibItem[] = C.map(([id, category, ky, ru, en, svg]) => ({
   id,
   category,
   names: { ky, ru, en },
-  svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -6 108 108">${svg}</svg>`,
+  svg: wrap(svg),
+  ...(FRAMES[id] ? { frames: FRAMES[id].map(wrap) } : {}),
 }));

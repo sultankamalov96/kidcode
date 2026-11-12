@@ -22,7 +22,8 @@ export type ParamKind =
   | { kind: 'sound'; def: string }          // id звука библиотеки
   | { kind: 'recording'; def: string }      // id записи персонажа
   | { kind: 'speed'; def: number }          // 0 медленно, 1 обычно, 2 быстро
-  | { kind: 'scene'; def: number };         // номер сцены 1–6
+  | { kind: 'scene'; def: number }          // номер сцены 1–6
+  | { kind: 'cell'; def: number };          // клетка сетки: y * 20 + x
 
 export interface BlockDef {
   type: BlockType;
@@ -54,6 +55,8 @@ export const BLOCK_DEFS: BlockDef[] = [
   { type: 'TURN_CCW', category: 'motion', param: num(1, 12, 1) },
   { type: 'HOP', category: 'motion', param: num(1, 10, 2) },
   { type: 'GO_HOME', category: 'motion', param: none },
+  { type: 'RANDOM_MOVE', category: 'motion', param: num(1, 20, 2) },
+  { type: 'GO_TO', category: 'motion', param: { kind: 'cell', def: 7 * 20 + 10 } },
 
   { type: 'SAY', category: 'looks', param: { kind: 'text', maxLength: 60, def: '' } },
   { type: 'GROW', category: 'looks', param: num(1, 10, 2) },
@@ -61,11 +64,13 @@ export const BLOCK_DEFS: BlockDef[] = [
   { type: 'RESET_SIZE', category: 'looks', param: none },
   { type: 'HIDE', category: 'looks', param: none },
   { type: 'SHOW', category: 'looks', param: none },
+  { type: 'NEXT_FRAME', category: 'looks', param: none },
 
   { type: 'PLAY_SOUND', category: 'sound', param: { kind: 'sound', def: 'pop' } },
   { type: 'PLAY_RECORDING', category: 'sound', param: { kind: 'recording', def: '' } },
 
   { type: 'WAIT', category: 'control', param: num(1, 50, 10) },
+  { type: 'WAIT_TAP', category: 'control', param: none },
   { type: 'SPEED', category: 'control', param: { kind: 'speed', def: 1 } },
   { type: 'REPEAT', category: 'control', param: num(1, 99, 4), container: true },
   { type: 'STOP', category: 'control', param: none },
@@ -78,6 +83,9 @@ export const BLOCK_DEFS: BlockDef[] = [
 export const BLOCKS: Record<BlockType, BlockDef> = Object.fromEntries(
   BLOCK_DEFS.map((d) => [d.type, d]),
 ) as Record<BlockType, BlockDef>;
+
+/** Клетка сетки из значения блока «Перейти в клетку» */
+export const cellOf = (v: number) => ({ x: v % 20, y: Math.floor(v / 20) });
 
 export const isTrigger = (t: BlockType) => !!BLOCKS[t]?.trigger;
 export const isTerminal = (t: BlockType) => !!BLOCKS[t]?.terminal;
@@ -114,6 +122,10 @@ export function clampValue(t: BlockType, v: unknown): number | string | undefine
     case 'scene': {
       const n = Math.round(Number(v));
       return Number.isFinite(n) && n >= 1 && n <= 6 ? n : p.def;
+    }
+    case 'cell': {
+      const n = Math.round(Number(v));
+      return Number.isFinite(n) && n >= 0 && n < 300 ? n : p.def;
     }
     case 'text':
       return typeof v === 'string' ? v.slice(0, p.maxLength) : p.def;

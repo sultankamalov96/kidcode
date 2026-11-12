@@ -2,10 +2,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '../i18n';
 import { useUi, type PaintTarget } from '../store/ui';
-import { addCharacter, setBackground, updateCharacter } from '../store/actions';
+import { addCharacter, setBackground, setFrame } from '../store/actions';
 import { Icon } from '../ui/Icon';
 import { loadImage } from '../storage/images';
 import { floodFill } from './fill';
+import { STAMPS, STAMP_SIZES } from './stamps';
 import { MAX_CHARACTERS } from '../model/types';
 
 export const PAINT_COLORS = [
@@ -16,7 +17,7 @@ export const PAINT_COLORS = [
 export const WIDTHS = [3, 8, 16, 32];
 const HISTORY = 30;
 
-type Tool = 'brush' | 'eraser' | 'fill' | 'line' | 'rect' | 'circle' | 'triangle' | 'select';
+type Tool = 'brush' | 'eraser' | 'fill' | 'stamp' | 'line' | 'rect' | 'circle' | 'triangle' | 'select';
 
 interface Floating {
   img: HTMLCanvasElement;
@@ -50,6 +51,7 @@ export function PaintEditor({ target }: { target: PaintTarget }) {
   const [color, setColor] = useState('#000000');
   const [width, setWidth] = useState(1);
   const [filled, setFilled] = useState(false);
+  const [stamp, setStamp] = useState(STAMPS[0].id);
   const past = useRef<ImageData[]>([]);
   const future = useRef<ImageData[]>([]);
   const [, force] = useState(0);
@@ -230,6 +232,11 @@ export function PaintEditor({ target }: { target: PaintTarget }) {
       c.putImageData(data, 0, 0);
       return;
     }
+    if (tool === 'stamp') {
+      snapshot();
+      drawStamp(ctx(), x, y);
+      return;
+    }
     if (tool === 'brush' || tool === 'eraser') {
       snapshot();
       gesture.current = { kind: 'draw', lastX: x, lastY: y };
@@ -237,6 +244,27 @@ export function PaintEditor({ target }: { target: PaintTarget }) {
       return;
     }
     gesture.current = { kind: 'shape', x0: x, y0: y, x1: x, y1: y };
+  };
+
+  const drawStamp = (c: CanvasRenderingContext2D, x: number, y: number) => {
+    const st = STAMPS.find((s) => s.id === stamp) ?? STAMPS[0];
+    const size = STAMP_SIZES[width];
+    const k = size / 100;
+    c.save();
+    c.translate(x - size / 2, y - size / 2);
+    c.scale(k, k);
+    const path = new Path2D(st.d);
+    if (st.mode === 'fill') {
+      c.fillStyle = color;
+      c.fill(path, 'evenodd');
+    } else {
+      c.strokeStyle = color;
+      c.lineWidth = 7;
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      c.stroke(path);
+    }
+    c.restore();
   };
 
   const stroke = (x0: number, y0: number, x1: number, y1: number) => {
@@ -380,13 +408,13 @@ export function PaintEditor({ target }: { target: PaintTarget }) {
     }
     const data = out.toDataURL('image/png');
     if (target.kind === 'background') setBackground({ type: 'custom', data, w, h });
-    else if (target.kind === 'character' && target.charId) updateCharacter(target.charId, { image: { type: 'custom', data, w, h } });
+    else if (target.kind === 'character' && target.charId) setFrame(target.charId, target.frame ?? 0, { type: 'custom', data, w, h });
     else if (!addCharacter(t('paint.myDrawing'), { type: 'custom', data, w, h })) ui.showToast('toast.maxCharacters', 'error', { n: MAX_CHARACTERS });
     ui.closePaint();
   };
 
   const tools: Array<[Tool, string]> = [
-    ['brush', 'brush'], ['eraser', 'eraser'], ['fill', 'fill'], ['line', 'line'],
+    ['brush', 'brush'], ['eraser', 'eraser'], ['fill', 'fill'], ['stamp', 'stamp'], ['line', 'line'],
     ['rect', 'rect'], ['circle', 'circle'], ['triangle', 'triangle'], ['select', 'select'],
   ];
 
@@ -439,6 +467,17 @@ export function PaintEditor({ target }: { target: PaintTarget }) {
             </div>
           ) : (
             <>
+              {tool === 'stamp' && (
+                <div className="stamps">
+                  {STAMPS.map((s) => (
+                    <button key={s.id} className={'tool stamp' + (s.id === stamp ? ' on' : '')} onClick={() => setStamp(s.id)} title={t('stamp.' + s.id)} aria-label={t('stamp.' + s.id)}>
+                      <svg viewBox="-6 -6 112 112" width="40" height="40" aria-hidden="true">
+                        <path d={s.d} fill={s.mode === 'fill' ? color : 'none'} fillRule="evenodd" stroke={s.mode === 'stroke' ? color : 'none'} strokeWidth={8} strokeLinecap="round" />
+                      </svg>
+                    </button>
+                  ))}
+                </div>
+              )}
               {tool !== 'fill' && (
                 <div className="widths">
                   {WIDTHS.map((w, i) => (

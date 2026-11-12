@@ -508,3 +508,73 @@ describe('Правила исполнения', () => {
     expect(perFrame).toBeLessThan(2);
   });
 });
+
+describe('Кадры анимации', () => {
+  it('«Следующий кадр» перебирает кадры по кругу, сброс возвращает первый', () => {
+    const c = char();
+    c.frames = [{ type: 'library', id: 'cat--2' }, { type: 'library', id: 'cat--3' }];
+    script(c, [b('START_FLAG'), b('NEXT_FRAME'), b('NEXT_FRAME')]);
+    const { it } = setup([c]);
+    it.greenFlag();
+    run(it, 0.05);
+    expect(sp(it, c).frame).toBe(1);
+    run(it, 0.5);
+    expect(sp(it, c).frame).toBe(2);
+    it.greenFlag();
+    expect(sp(it, c).frame).toBe(0);
+  });
+
+  it('без дополнительных кадров ничего не ломается', () => {
+    const c = char();
+    script(c, [b('START_FLAG'), b('REPEAT', 3, [b('NEXT_FRAME')])]);
+    const { it } = setup([c]);
+    it.greenFlag();
+    run(it, 1);
+    expect(sp(it, c).frame).toBe(0);
+    expect(it.isRunning()).toBe(false);
+  });
+});
+
+describe('Новые блоки', () => {
+  it('«Ждать касания» ждёт нажатия на персонажа', () => {
+    const c = char(0, 0);
+    script(c, [b('START_FLAG'), b('WAIT_TAP'), b('MOVE_RIGHT', 2)]);
+    const { it } = setup([c]);
+    it.greenFlag();
+    run(it, 2);
+    expect(sp(it, c).x).toBe(0);
+    expect(it.isRunning()).toBe(true);
+    it.tap(c.id);
+    run(it, 1);
+    expect(sp(it, c).x).toBeCloseTo(2);
+  });
+
+  it('«Случайный шаг» идёт в одну из четырёх сторон', () => {
+    const results = new Set<string>();
+    for (const r of [0.1, 0.3, 0.6, 0.9]) {
+      const c = char(5, 5);
+      script(c, [b('START_FLAG'), b('RANDOM_MOVE', 2)]);
+      const p = createProject('t');
+      p.scenes[0].characters.push(c);
+      const it = new Interpreter({ getProject: () => p, random: () => r });
+      it.setScene(p.scenes[0]);
+      it.greenFlag();
+      run(it, 1);
+      const s = it.sprites.get(c.id)!;
+      results.add(`${Math.round(s.x)},${Math.round(s.y)}`);
+    }
+    expect([...results].sort()).toEqual(['3,5', '5,3', '5,7', '7,5']);
+  });
+
+  it('«Перейти в клетку» плавно приходит в выбранную клетку', () => {
+    const c = char(0, 0);
+    script(c, [b('START_FLAG'), b('GO_TO', 4 * 20 + 3)]); // x=3, y=4: 5 клеток пути
+    const { it } = setup([c]);
+    it.greenFlag();
+    run(it, 0.6);
+    expect(sp(it, c).x).toBeGreaterThan(1);
+    expect(sp(it, c).x).toBeLessThan(2.2);
+    run(it, 1);
+    expect(sp(it, c)).toMatchObject({ x: 3, y: 4 });
+  });
+});

@@ -3,6 +3,9 @@ import type { AudioPort, SoundHandle } from '../interpreter';
 import { getSound } from '../library';
 
 let ctx: AudioContext | null = null;
+/** Общий микшер: всё, что звучит, идёт через него — так звук попадает и в колонки, и в запись видео */
+let master: GainNode | null = null;
+let recordDest: MediaStreamAudioDestinationNode | null = null;
 const buffers = new Map<string, Promise<AudioBuffer | null>>();
 const playing = new Set<AudioBufferSourceNode>();
 
@@ -11,6 +14,8 @@ function context(): AudioContext | null {
   const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AC) return null;
   ctx = new AC();
+  master = ctx.createGain();
+  master.connect(ctx.destination);
   return ctx;
 }
 
@@ -58,7 +63,7 @@ function playBuffer(getBuf: Promise<AudioBuffer | null>): SoundHandle {
     }
     src = c.createBufferSource();
     src.buffer = buf;
-    src.connect(c.destination);
+    src.connect(master ?? c.destination);
     src.onended = () => {
       done = true;
       if (src) playing.delete(src);
@@ -100,3 +105,14 @@ export const audioPort: AudioPort = {
   playRecording: (charId, recId, data) => playDataUrl(`rec:${charId}:${recId}`, data),
   stopAll: stopAllSounds,
 };
+
+/** Звуковая дорожка для записи видео */
+export function audioStream(): MediaStream | null {
+  const c = context();
+  if (!c || !master || typeof c.createMediaStreamDestination !== 'function') return null;
+  if (!recordDest) {
+    recordDest = c.createMediaStreamDestination();
+    master.connect(recordDest);
+  }
+  return recordDest.stream;
+}

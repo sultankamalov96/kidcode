@@ -25,6 +25,10 @@ export function loadLibrary(): Promise<void> {
       characters = c.CHARACTERS.slice();
       backgrounds = b.BACKGROUNDS.slice();
       for (const it of [...characters, ...backgrounds]) byId.set(it.id, it);
+      // Кадры анимации регистрируются как отдельные картинки: <id>--2, <id>--3…
+      for (const it of characters) {
+        it.frames?.forEach((svg, i) => byId.set(frameId(it.id, i), { id: frameId(it.id, i), category: 'frames', names: it.names, svg }));
+      }
       // Дополнения из админ-панели. Без сервера просто пропускаем.
       try {
         const extra = await api.get<{ items: ServerAsset[] }>('/api/assets', { timeoutMs: 3000 });
@@ -54,6 +58,14 @@ interface ServerAsset {
   name_ru: string;
   name_en: string;
   category: string;
+}
+
+const frameId = (id: string, i: number) => `${id}--${i + 2}`;
+
+/** Дополнительные кадры библиотечного персонажа, как ссылки для проекта */
+export function libraryFrames(id: string): ImageRef[] {
+  const it = byId.get(id);
+  return (it?.frames ?? []).map((_, i) => ({ type: 'library', id: frameId(id, i) }));
 }
 
 export const getCharacters = () => characters;

@@ -8,7 +8,7 @@ import type {
 } from './types';
 import {
   FORMAT_ID, FORMAT_VERSION, GRID_H, GRID_W, MAX_CHARACTERS, MAX_RECORDINGS,
-  MAX_REPEAT_DEPTH, MAX_SCENES, TEXT_COLORS,
+  MAX_FRAMES, MAX_REPEAT_DEPTH, MAX_SCENES, TEXT_COLORS,
 } from './types';
 
 export class ProjectError extends Error {
@@ -106,10 +106,12 @@ function sound(v: unknown, path: string): SoundRecording {
 function character(v: unknown, path: string): Character {
   if (!isObj(v)) return fail(`${path}: object expected`);
   const s = isObj(v.start) ? v.start : {};
+  const frames = v.frames === undefined ? [] : arr(v.frames, `${path}.frames`, MAX_FRAMES - 1).map((f, i) => image(f, `${path}.frames[${i}]`));
   return {
     id: typeof v.id === 'string' ? v.id.slice(0, 64) : uid('c'),
     name: str(v.name ?? '', `${path}.name`, 40),
     image: image(v.image, `${path}.image`),
+    ...(frames.length ? { frames } : {}),
     start: {
       x: num(s.x ?? 10, `${path}.start.x`, 0, GRID_W - 0.001),
       y: num(s.y ?? 7, `${path}.start.y`, 0, GRID_H - 0.001),

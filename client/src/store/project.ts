@@ -17,6 +17,8 @@ export interface ProjectState {
   rev: number;
   /** id проекта в облаке, если он оттуда */
   cloudId: number | null;
+  /** Номер загрузки: меняется при каждом открытии или создании проекта */
+  loadId: number;
 
   load(p: Project, opts?: { cloudId?: number | null; dirty?: boolean }): void;
   /** Изменение с записью в историю */
@@ -47,6 +49,7 @@ export const useProject = create<ProjectState>((set, get) => ({
   dirty: false,
   rev: 0,
   cloudId: null,
+  loadId: 0,
 
   load(p, opts) {
     set({
@@ -58,6 +61,7 @@ export const useProject = create<ProjectState>((set, get) => ({
       dirty: opts?.dirty ?? false,
       cloudId: opts?.cloudId ?? null,
       rev: get().rev + 1,
+      loadId: get().loadId + 1,
     });
   },
 

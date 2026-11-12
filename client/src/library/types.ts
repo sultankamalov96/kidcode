@@ -11,6 +11,8 @@ export interface LibItem {
   names: Names;
   /** Встроенный SVG (свои рисунки) */
   svg?: string;
+  /** Дополнительные кадры анимации (SVG) */
+  frames?: string[];
   /** Файл с сервера (загружен через админ-панель) */
   url?: string;
 }

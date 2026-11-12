@@ -226,10 +226,11 @@ try {
     if ($path === '/projects') {
         $acc = auth();
         if ($method === 'GET') {
-            $st = db()->prepare('SELECT id, title, thumbnail, updated_at FROM projects WHERE account_id = ? ORDER BY updated_at DESC');
+            $st = db()->prepare('SELECT id, title, thumbnail, updated_at, share_token FROM projects WHERE account_id = ? ORDER BY updated_at DESC');
             $st->execute([$acc]);
             $rows = array_map(static function ($r) {
                 $r['id'] = (int)$r['id'];
+                $r['share_token'] = $r['share_token'] ?: null;
                 return $r;
             }, $st->fetchAll());
             out(['projects' => $rows]);
@@ -280,6 +281,36 @@ try {
             db()->prepare('DELETE FROM projects WHERE id = ? AND account_id = ?')->execute([$id, $acc]);
             out(['ok' => true]);
         }
+    }
+
+    // Ссылка «поделиться»: включить (POST) и выключить (DELETE)
+    if (preg_match('#^/projects/(\d+)/share$#', $path, $m)) {
+        $acc = auth();
+        $id = (int)$m[1];
+        $row = own_project($acc, $id);
+        if ($method === 'POST') {
+            $token = $row['share_token'] ?: bin2hex(random_bytes(16));
+            db()->prepare('UPDATE projects SET share_token = ? WHERE id = ? AND account_id = ?')->execute([$token, $id, $acc]);
+            out(['token' => $token]);
+        }
+        if ($method === 'DELETE') {
+            db()->prepare('UPDATE projects SET share_token = NULL WHERE id = ? AND account_id = ?')->execute([$id, $acc]);
+            out(['ok' => true]);
+        }
+    }
+
+    // Открыть проект по ссылке учителя. Отдаём только сам проект, без владельца.
+    if ($method === 'GET' && preg_match('#^/shared/([a-f0-9]{32})$#', $path, $m)) {
+        if (!rate_limit('shared', 300, 3600)) {
+            throw new HttpError(429, 'error.rateLimited');
+        }
+        $st = db()->prepare('SELECT title, data FROM projects WHERE share_token = ?');
+        $st->execute([$m[1]]);
+        $row = $st->fetch();
+        if (!$row) {
+            throw new HttpError(404, 'error.shareNotFound');
+        }
+        out(['title' => $row['title'], 'data' => json_decode($row['data'], true)]);
     }
 
     if ($method === 'GET' && $path === '/videos') {

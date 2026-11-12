@@ -58,6 +58,10 @@ export function paramInfo(b: Block, ch: Character | undefined, soundName: (id: s
       return { text: ['◀', '▶', '▶▶'][Number(b.value ?? 1)] };
     case 'scene':
       return { icon: 'scene', text: String(b.value ?? 1) };
+    case 'cell': {
+      const v = Number(b.value ?? p.def);
+      return { text: `${(v % 20) + 1}·${Math.floor(v / 20) + 1}` };
+    }
   }
 }
 

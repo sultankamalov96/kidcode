@@ -11,6 +11,8 @@ export interface AutosaveRecord {
   savedAt: number;
   /** Есть изменения, не сохранённые в файл или облако */
   dirty: boolean;
+  /** Образец задания «Повтори», если ученик его выполняет */
+  sample?: Project;
 }
 
 function open(): Promise<IDBDatabase> {
@@ -41,7 +43,9 @@ export async function loadAutosave(): Promise<AutosaveRecord | null> {
   try {
     const r = (await tx('readonly', (s) => s.get(KEY))) as AutosaveRecord | undefined;
     if (!r) return null;
-    return { ...r, project: validateProject(r.project) };
+    let sample: Project | undefined;
+    try { sample = r.sample ? validateProject(r.sample) : undefined; } catch { sample = undefined; }
+    return { ...r, project: validateProject(r.project), sample };
   } catch {
     return null;
   }

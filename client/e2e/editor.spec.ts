@@ -148,6 +148,7 @@ test('сохранение в файл и открытие без потерь',
   expect((await dl).suggestedFilename()).toMatch(/\.kidcode$/);
   await page.getByRole('button', { name: 'Открыть' }).first().click();
   await page.getByRole('button', { name: 'Новый проект' }).click();
+  await page.locator('.tpl-card', { hasText: 'Пустой проект' }).click();
   await expect(page.locator('.scene-card')).toHaveCount(1);
   await page.getByRole('button', { name: 'Открыть' }).first().click();
   const chooser = page.waitForEvent('filechooser');
@@ -160,7 +161,7 @@ test('сохранение в файл и открытие без потерь',
 
 test('страницы справки и для родителей открываются', async ({ page }) => {
   await page.goto('/help');
-  await expect(page.locator('.help-card')).toHaveCount(28);
+  await expect(page.locator('.help-card')).toHaveCount(32);
   await page.screenshot({ path: 'e2e/out/help.png', fullPage: false });
   await page.goto('/privacy');
   await expect(page.locator('h1')).toHaveText('Родителям и учителям');

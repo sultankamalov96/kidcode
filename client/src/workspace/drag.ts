@@ -9,6 +9,11 @@ import { activeScene, mapChar, mapScript, useProject } from '../store/project';
 import { appendFromPalette, copyChainToCharacter } from '../store/actions';
 import { interp } from '../stage/runtime';
 import { useUi } from '../store/ui';
+import { speakKey } from '../audio/voice';
+import { useLang } from '../i18n';
+
+/** Долгое нажатие на блок без движения — блок называет себя вслух */
+export const LONG_PRESS_MS = 600;
 
 export const SNAP_DISTANCE = 30;
 const DRAG_THRESHOLD = 6;
@@ -33,6 +38,8 @@ interface DragState {
   snap: Snap | null;
   overPalette: boolean;
   overChar: string | null;
+  /** Блок, который сейчас озвучивается */
+  speaking: BlockType | null;
 }
 
 export const useDrag = create<DragState>(() => ({
@@ -44,6 +51,7 @@ export const useDrag = create<DragState>(() => ({
   snap: null,
   overPalette: false,
   overChar: null,
+  speaking: null,
 }));
 
 let workspaceEl: HTMLElement | null = null;
@@ -66,6 +74,8 @@ interface Pending {
   before: Project | null;
   charId: string;
   pointerId: number;
+  timer?: ReturnType<typeof setTimeout>;
+  spoke: boolean;
 }
 
 let pending: Pending | null = null;
@@ -85,13 +95,38 @@ export function beginPointer(e: React.PointerEvent, src: Source, anchor: { left:
     before: null,
     charId,
     pointerId: e.pointerId,
+    spoke: false,
   };
+  const p = pending;
+  const type = blockTypeOf(src);
+  if (type) {
+    p.timer = setTimeout(() => {
+      if (pending !== p || p.started) return;
+      p.spoke = true;
+      useDrag.setState({ speaking: type });
+      void speakKey('block.' + type, useLang.getState().lang);
+      setTimeout(() => useDrag.getState().speaking === type && useDrag.setState({ speaking: null }), 1500);
+    }, LONG_PRESS_MS);
+  }
   window.addEventListener('pointermove', onMove);
   window.addEventListener('pointerup', onUp);
   window.addEventListener('pointercancel', onCancel);
 }
 
+function blockTypeOf(src: Source): BlockType | null {
+  if (src.kind === 'palette') return src.type;
+  const ch = activeScene(useProject.getState().project).characters.find((c) => c.id === src.charId);
+  let list = ch?.scripts.find((s) => s.id === src.scriptId)?.blocks ?? [];
+  let b: Block | undefined;
+  for (const i of src.path) {
+    b = list[i];
+    list = b?.children ?? [];
+  }
+  return b?.type ?? null;
+}
+
 function cleanup() {
+  if (pending?.timer) clearTimeout(pending.timer);
   window.removeEventListener('pointermove', onMove);
   window.removeEventListener('pointerup', onUp);
   window.removeEventListener('pointercancel', onCancel);
@@ -123,6 +158,7 @@ function onMove(e: PointerEvent) {
   if (!p || e.pointerId !== p.pointerId) return;
   if (!p.started) {
     if (Math.hypot(e.clientX - p.startX, e.clientY - p.startY) < DRAG_THRESHOLD) return;
+    if (p.timer) clearTimeout(p.timer);
     if (!start(p)) {
       cleanup();
       return;
@@ -172,7 +208,8 @@ function onUp(e: PointerEvent) {
   const p = pending;
   if (!p || e.pointerId !== p.pointerId) return;
   if (!p.started) {
-    click(p);
+    // После озвучки отпускание пальца не добавляет блок и не запускает скрипт
+    if (!p.spoke) click(p);
     cleanup();
     return;
   }

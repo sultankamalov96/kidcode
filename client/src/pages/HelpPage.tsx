@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { BLOCK_DEFS, CATEGORIES, CATEGORY_COLORS, type Category } from '../model/blocks';
-import { useT } from '../i18n';
+import { useLang, useT } from '../i18n';
+import { speakKey } from '../audio/voice';
 import { SingleBlock } from '../workspace/BlockSvg';
 import { PageShell } from './PageShell';
 import { Icon } from '../ui/Icon';
@@ -24,6 +25,7 @@ function Example({ type }: { type: BlockType }) {
 
 export function HelpPage() {
   const t = useT();
+  const lang = useLang((s) => s.lang);
   const [cat, setCat] = useState<Category | 'all'>('all');
   const [q, setQ] = useState('');
   const list = useMemo(
@@ -56,6 +58,9 @@ export function HelpPage() {
                 <h3>{t('block.' + d.type)}</h3>
                 <span className="help-cat">{t('cat.' + d.category)}</span>
               </div>
+              <button className="mini speak-btn" onClick={() => void speakKey('block.' + d.type, lang)} title={t('help.listen')} aria-label={t('help.listen')}>
+                <Icon name="play" size={18} />
+              </button>
             </div>
             <p>{t('help.' + d.type)}</p>
             <Example type={d.type} />

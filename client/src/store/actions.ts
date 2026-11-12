@@ -1,6 +1,6 @@
 // Действия редактора. Каждое — одна запись в истории отмены.
 import type { BackgroundRef, Block, Character, ImageRef, Project, SoundRecording, StageText } from '../model/types';
-import { GRID_H, GRID_W, MAX_CHARACTERS, MAX_RECORDINGS, MAX_SCENES } from '../model/types';
+import { GRID_H, GRID_W, MAX_CHARACTERS, MAX_FRAMES, MAX_RECORDINGS, MAX_SCENES, allFrames } from '../model/types';
 import { cloneBlock, cloneCharacter, createBlock, createCharacter, createScene } from '../model/factory';
 import { uid } from '../model/ids';
 import { BLOCKS } from '../model/blocks';
@@ -11,12 +11,13 @@ const st = () => useProject.getState();
 
 // ───── Персонажи ─────
 
-export function addCharacter(name: string, image: ImageRef): string | null {
+export function addCharacter(name: string, image: ImageRef, frames?: ImageRef[]): string | null {
   const scene = activeScene(st().project);
   if (scene.characters.length >= MAX_CHARACTERS) return null;
   // Новый персонаж встаёт со сдвигом, чтобы не закрывать предыдущего
   const n = scene.characters.length;
   const c = createCharacter(name, image, 8 + (n % 4) * 1.5, 6 + Math.floor(n / 4) * 1.5);
+  if (frames?.length) c.frames = frames;
   st().commit((p) => mapActiveScene(p, (s) => ({ ...s, characters: [...s.characters, c] })));
   st().select(c.id);
   return c.id;
@@ -49,6 +50,45 @@ export function deleteCharacter(id: string) {
 
 export function updateCharacter(id: string, patch: Partial<Pick<Character, 'name' | 'image'>>) {
   st().commit((p) => mapChar(p, id, (c) => ({ ...c, ...patch })));
+}
+
+/** Заменить кадр index (0 — основной рисунок) */
+export function setFrame(id: string, index: number, img: ImageRef) {
+  st().commit((p) => mapChar(p, id, (c) => {
+    const all = allFrames(c);
+    all[index] = img;
+    return withFrames(c, all);
+  }));
+}
+
+/** Добавить кадр-копию последнего; возвращает его номер */
+export function addFrame(id: string): number | null {
+  let idx: number | null = null;
+  st().commit((p) => mapChar(p, id, (c) => {
+    const all = allFrames(c);
+    if (all.length >= MAX_FRAMES) return c;
+    all.push(all[all.length - 1]);
+    idx = all.length - 1;
+    return withFrames(c, all);
+  }));
+  return idx;
+}
+
+export function deleteFrame(id: string, index: number) {
+  st().commit((p) => mapChar(p, id, (c) => {
+    const all = allFrames(c);
+    if (all.length <= 1) return c;
+    all.splice(index, 1);
+    return withFrames(c, all);
+  }));
+}
+
+function withFrames(c: Character, all: ImageRef[]): Character {
+  const [image, ...rest] = all;
+  const out: Character = { ...c, image };
+  if (rest.length) out.frames = rest;
+  else delete out.frames;
+  return out;
 }
 
 export function setCharacterStart(id: string, x: number, y: number) {

@@ -9,6 +9,9 @@
 | Пиктограммы 28 блоков | `client/src/workspace/icons.tsx` | исполнитель | передаются заказчику, CC0 |
 | Иконки интерфейса | `client/src/ui/Icon.tsx` | исполнитель | передаются заказчику, CC0 |
 | Логотип (рабочий) | `client/src/ui/Logo.tsx`, `client/public/icon.svg` | исполнитель | передаётся заказчику, CC0 |
+| Штампы-орнаменты (12) | `client/src/paint/stamps.ts` | исполнитель, по мотивам традиционных кыргызских орнаментов (общественное достояние) | CC0 |
+| Вторые кадры анимации 14 персонажей | `client/src/library/characters.ts`, `FRAMES` | исполнитель | CC0 |
+| Генератор QR-кодов | `qrcode-generator` (npm) | Kazuhiko Arase | MIT |
 | Шрифт Nunito | `@fontsource/nunito` (npm) | Vernon Adams, Cyreal, Jacques Le Bailly | SIL Open Font License 1.1 |
 
 ## Персонажи (81)

@@ -9,6 +9,14 @@ export interface CloudProjectInfo {
   title: string;
   thumbnail: string | null;
   updated_at: string;
+  share_token: string | null;
+}
+
+/** Режим открытия ссылки: копия проекта или задание «Повтори» */
+export type ShareMode = 'copy' | 'repeat';
+
+export function shareUrl(token: string, mode: ShareMode): string {
+  return `${location.origin}/?share=${token}${mode === 'repeat' ? '&mode=repeat' : ''}`;
 }
 
 export const cloud = {
@@ -45,4 +53,10 @@ export const cloud = {
     api.put<{ ok: true }>(`/api/projects/${id}`, { title: p.title, data: p, thumbnail }),
   rename: (id: number, title: string) => api.put<{ ok: true }>(`/api/projects/${id}`, { title }),
   remove: (id: number) => api.del<{ ok: true }>(`/api/projects/${id}`),
+  share: (id: number) => api.post<{ token: string }>(`/api/projects/${id}/share`).then((r) => r.token),
+  unshare: (id: number) => api.del<{ ok: true }>(`/api/projects/${id}/share`),
+  async openShared(token: string): Promise<Project> {
+    const r = await api.get<{ title: string; data: unknown }>(`/api/shared/${encodeURIComponent(token)}`, { auth: false });
+    return validateProject(r.data);
+  },
 };

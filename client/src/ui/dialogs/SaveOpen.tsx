@@ -11,7 +11,7 @@ import { cloud, type CloudProjectInfo } from '../../storage/cloud';
 import { ApiError } from '../../storage/api';
 import { ProjectError } from '../../model/validate';
 import { sceneThumbnail } from '../../storage/thumbnail';
-import { newProject } from '../../app/session';
+import { endRepeat } from '../../app/repeat';
 
 function errKey(e: unknown): string {
   if (e instanceof ApiError || e instanceof ProjectError) return e.key;
@@ -116,7 +116,7 @@ export function OpenDialog() {
           <Icon name="cloud" size={40} />
           <span>{t('open.fromCloud')}</span>
         </button>
-        <button className="choice wide" onClick={() => guard(() => { newProject(); ui.close(); })}>
+        <button className="choice wide" onClick={() => guard(() => ui.open('templates'))}>
           <Icon name="plus" size={40} />
           <span>{t('open.new')}</span>
         </button>
@@ -132,6 +132,7 @@ export function OpenDialog() {
           if (!f) return;
           try {
             const p = await readProjectFile(f);
+            endRepeat();
             useProject.getState().load(p);
             ui.showToast('toast.opened');
             ui.close();
@@ -232,6 +233,7 @@ export function CloudProjects() {
   const open = async (id: number) => {
     try {
       const p = await cloud.open(id);
+      endRepeat();
       useProject.getState().load(p, { cloudId: id });
       ui.showToast('toast.opened');
       ui.close();
@@ -270,6 +272,7 @@ export function CloudProjects() {
             <div className="cloud-date">{new Date(p.updated_at.replace(' ', 'T') + 'Z').toLocaleDateString()}</div>
             <div className="row">
               <button className="mini" title={t('common.rename')} aria-label={t('common.rename')} onClick={() => setRenaming({ id: p.id, title: p.title })}><Icon name="edit" size={18} /></button>
+              <button className={'mini' + (p.share_token ? ' shared' : '')} title={t('share.button')} aria-label={t('share.button')} onClick={() => ui.open('share', { id: p.id, title: p.title, token: p.share_token })}><Icon name="qr" size={18} /></button>
               <button
                 className="mini danger"
                 title={t('common.delete')}

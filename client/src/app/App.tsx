@@ -11,7 +11,11 @@ import { useT } from '../i18n';
 import { Icon, FlagIcon } from '../ui/Icon';
 import { greenFlag, startRuntime, stopAll } from '../stage/runtime';
 import { loadLibrary } from '../library';
-import { findRestorable, installSession, newProject } from './session';
+import { INITIAL_SHARE, findRestorable, installSession, newProject } from './session';
+import { cloud } from '../storage/cloud';
+import { ApiError } from '../storage/api';
+import { startRepeat, useRepeat } from './repeat';
+import { t as tr } from '../i18n';
 import { CharacterGallery, BackgroundGallery } from '../ui/dialogs/Galleries';
 import { EditCharacter } from '../ui/dialogs/EditCharacter';
 import { TextDialog } from '../ui/dialogs/TextDialog';
@@ -22,8 +26,12 @@ import { CloudAuth, CloudProjects, OpenDialog, SaveDialog } from '../ui/dialogs/
 import { Restore } from '../ui/dialogs/Restore';
 import { Videos } from '../ui/dialogs/Videos';
 import { Feedback } from '../ui/dialogs/Feedback';
+import { Templates } from '../ui/dialogs/Templates';
+import { Share } from '../ui/dialogs/Share';
 import { PaintEditor } from '../paint/PaintEditor';
 import { Footer } from '../ui/Footer';
+import { Celebration } from '../ui/Celebration';
+import { SamplePlayer } from '../ui/SamplePlayer';
 import { unlockAudio } from '../audio';
 import { api } from '../storage/api';
 
@@ -45,6 +53,9 @@ function Modals() {
       {modal === 'restore' && <Restore />}
       {modal === 'videos' && <Videos />}
       {modal === 'feedback' && <Feedback />}
+      {modal === 'templates' && <Templates />}
+      {modal === 'share' && <Share />}
+      <SamplePlayer />
       {paint && <PaintEditor target={paint} />}
       <Confirm />
       <Toast />
@@ -114,9 +125,31 @@ export function Editor() {
       await loadLibrary();
       const rec = await findRestorable();
       if (!alive) return;
-      if (rec) {
+      const ui = useUi.getState();
+      const share = INITIAL_SHARE;
+      if (share) {
+        // Ссылка учителя (QR-код): копия проекта или задание «Повтори»
+        const openShared = async () => {
+          try {
+            const p = await cloud.openShared(share.token);
+            useProject.getState().load(share.mode === 'repeat' ? startRepeat(p) : p);
+            ui.showToast(share.mode === 'repeat' ? 'toast.repeatOpened' : 'toast.sharedOpened');
+          } catch (e) {
+            ui.showToast(e instanceof ApiError ? e.key : 'error.unknown', 'error');
+          }
+        };
+        if (rec?.dirty) {
+          // Сначала возвращаем несохранённую работу ребёнка и спрашиваем
+          useProject.getState().load(rec.project, { dirty: true });
+          if (rec.sample) useRepeat.setState({ sample: rec.sample });
+          ui.ask({ text: tr('confirm.openShared'), icon: 'open', onYes: () => void openShared() });
+        } else {
+          newProject();
+          await openShared();
+        }
+      } else if (rec) {
         newProject();
-        useUi.getState().open('restore', rec);
+        ui.open('restore', rec);
       } else newProject();
       installSession();
       startRuntime();
@@ -150,6 +183,7 @@ export function Editor() {
           </>
         )}
         <DragLayer />
+        <Celebration />
         <Modals />
       </div>
       <MobileStub />

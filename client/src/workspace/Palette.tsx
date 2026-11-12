@@ -21,6 +21,7 @@ export function Palette() {
   const overPalette = useDrag((s) => s.overPalette);
   const dragging = useDrag((s) => !!s.chain);
   const ch = useSelectedChar();
+  const speaking = useDrag((s) => s.speaking);
   return (
     <div className={'palette' + (overPalette ? ' trash-hot' : '') + (dragging ? ' dragging' : '')} data-drop="palette">
       <div className="cats" role="tablist">
@@ -43,7 +44,7 @@ export function Palette() {
         {BLOCK_DEFS.filter((d) => d.category === cat).map((d) => (
           <div
             key={d.type}
-            className={'pal-block' + (ch ? '' : ' disabled')}
+            className={'pal-block' + (ch ? '' : ' disabled') + (speaking === d.type ? ' speaking' : '')}
             title={t('block.' + d.type)}
             aria-label={t('block.' + d.type)}
             role="button"

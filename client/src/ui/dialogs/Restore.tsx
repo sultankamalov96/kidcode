@@ -6,6 +6,7 @@ import { useProject } from '../../store/project';
 import { newProject } from '../../app/session';
 import type { AutosaveRecord } from '../../storage/idb';
 import { SceneThumb } from '../ScenePanel';
+import { useRepeat } from '../../app/repeat';
 
 export function Restore() {
   const t = useT();
@@ -18,8 +19,8 @@ export function Restore() {
         <p>{t('restore.text', { title: rec.project.title || t('project.untitled'), date: new Date(rec.savedAt).toLocaleString() })}</p>
       </div>
       <div className="row center">
-        <button className="btn big" onClick={() => { newProject(); ui.close(); }}><Icon name="plus" /> {t('restore.new')}</button>
-        <button className="btn big primary" onClick={() => { useProject.getState().load(rec.project, { dirty: rec.dirty }); ui.close(); }}>
+        <button className="btn big" onClick={() => { newProject(); ui.open('templates'); }}><Icon name="plus" /> {t('restore.new')}</button>
+        <button className="btn big primary" onClick={() => { useProject.getState().load(rec.project, { dirty: rec.dirty }); if (rec.sample) useRepeat.setState({ sample: rec.sample }); ui.close(); }}>
           <Icon name="play" /> {t('restore.continue')}
         </button>
       </div>

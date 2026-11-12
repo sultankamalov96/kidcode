@@ -3,11 +3,13 @@ import { create } from 'zustand';
 export type ModalName =
   | null
   | 'addCharacter' | 'editCharacter' | 'background' | 'paint' | 'text' | 'save' | 'open'
-  | 'cloudAuth' | 'cloudProjects' | 'videos' | 'feedback' | 'recorder' | 'confirm' | 'restore' | 'param';
+  | 'cloudAuth' | 'cloudProjects' | 'videos' | 'feedback' | 'recorder' | 'confirm' | 'restore' | 'param' | 'templates' | 'share';
 
 export interface PaintTarget {
   kind: 'character' | 'background' | 'newCharacter';
   charId?: string;
+  /** Какой кадр рисуем (0 — основной) */
+  frame?: number;
   initial?: string | null;
 }
 

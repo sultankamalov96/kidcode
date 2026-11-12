@@ -83,6 +83,21 @@ export const ICONS: Record<BlockType, (value?: unknown) => ReactElement> = {
       <rect x="17" y="24" width="6" height="9" {...F} />
     </g>
   ),
+  RANDOM_MOVE: () => (
+    <g>
+      <rect x="9" y="9" width="22" height="22" rx="5" fill="rgba(255,255,255,.3)" stroke="#fff" strokeWidth={2.5} />
+      <circle cx="15" cy="15" r="2.3" {...F} /><circle cx="25" cy="25" r="2.3" {...F} /><circle cx="20" cy="20" r="2.3" {...F} />
+      <path d="M20 2 V6 M20 34 V38 M2 20 H6 M34 20 H38" {...S} strokeWidth={2.5} />
+    </g>
+  ),
+  GO_TO: () => (
+    <g>
+      <path d="M4 12 H36 M4 22 H36 M4 32 H36 M12 4 V36 M22 4 V36 M32 4 V36" stroke="#fff" strokeOpacity={0.45} strokeWidth={1.5} />
+      <path d="M27 6 C21 6 18 10 18 14 C18 20 27 28 27 28 C27 28 36 20 36 14 C36 10 33 6 27 6Z" {...F} />
+      <circle cx="27" cy="14" r="3" fill="#4f9dff" />
+      <path d="M5 34 L14 26" {...S} strokeWidth={2.5} strokeDasharray="3 3" />
+    </g>
+  ),
   SAY: () => (
     <g>
       <path d="M6 8 H34 Q36 8 36 10 V25 Q36 27 34 27 H17 L10 34 V27 H6 Q4 27 4 25 V10 Q4 8 6 8Z" fill="rgba(255,255,255,.25)" stroke="#fff" strokeWidth={2.5} strokeLinejoin="round" />
@@ -120,6 +135,16 @@ export const ICONS: Record<BlockType, (value?: unknown) => ReactElement> = {
       <circle cx="20" cy="20" r="6" {...F} />
     </g>
   ),
+  NEXT_FRAME: () => (
+    <g>
+      <rect x="4" y="9" width="17" height="22" rx="2" fill="rgba(255,255,255,.3)" stroke="#fff" strokeWidth={2.5} />
+      <rect x="19" y="9" width="17" height="22" rx="2" fill="rgba(255,255,255,.3)" stroke="#fff" strokeWidth={2.5} />
+      <circle cx="12.5" cy="16" r="3" {...F} />
+      <path d="M12.5 19 V25 M9 28 L12.5 25 L16 28" {...S} strokeWidth={2} />
+      <circle cx="27.5" cy="16" r="3" {...F} />
+      <path d="M27.5 19 V25 M24 22 L27.5 21 L31 23 M24 29 L27.5 25 L30 28" {...S} strokeWidth={2} />
+    </g>
+  ),
   PLAY_SOUND: () => (
     <g>
       <path d="M6 15 H12 L20 8 V32 L12 25 H6Z" {...F} />
@@ -136,6 +161,12 @@ export const ICONS: Record<BlockType, (value?: unknown) => ReactElement> = {
     <g>
       <path d="M11 5 H29 M11 35 H29 M13 5 Q13 16 20 20 Q13 24 13 35 M27 5 Q27 16 20 20 Q27 24 27 35" {...S} strokeWidth={2.5} />
       <path d="M15 32 Q20 27 25 32Z" {...F} />
+    </g>
+  ),
+  WAIT_TAP: () => (
+    <g>
+      <path d="M11 4 H25 M11 36 H25 M13 4 Q13 14 18 18 Q13 22 13 36 M23 4 Q23 14 18 18 Q23 22 23 36" {...S} strokeWidth={2.2} />
+      <path d="M25 37 V24 Q25 22 27 22 Q29 22 29 24 V29 L34 30 Q36 31 35.5 33 L34.5 37" {...S} strokeWidth={2.2} />
     </g>
   ),
   SPEED: (v) => {

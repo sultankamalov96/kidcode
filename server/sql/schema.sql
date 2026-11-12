@@ -25,8 +25,11 @@ CREATE TABLE IF NOT EXISTS projects (
   data       LONGTEXT     NOT NULL,
   thumbnail  MEDIUMTEXT   NULL,
   size_bytes INT UNSIGNED NOT NULL DEFAULT 0,
+  -- Ссылка «поделиться»: кто знает токен, может открыть копию проекта
+  share_token CHAR(32)    NULL DEFAULT NULL,
   created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_share_token (share_token),
   KEY ix_account (account_id),
   CONSTRAINT fk_projects_account FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -26,6 +26,10 @@ export interface SpriteState {
   visible: boolean;
   opacity: number;
   say: string | null;
+  /** Текущий кадр анимации */
+  frame: number;
+  /** Сколько раз по персонажу нажали (для блока «Ждать касания») */
+  taps: number;
   /** Размер картинки при масштабе 100 %, клетки */
   w: number;
   h: number;
@@ -49,6 +53,8 @@ export interface InterpreterOptions {
   sizeOf?: (c: Character) => { w: number; h: number };
   /** Вызывается, когда блок «Перейти к сцене» открыл другую сцену */
   onSceneChange?: (sceneId: string) => void;
+  /** Источник случайности (в тестах подменяется) */
+  random?: () => number;
 }
 
 interface Thread {
@@ -154,6 +160,8 @@ export class Interpreter {
       visible: c.start.visible,
       opacity: c.start.visible ? 1 : 0,
       say: null,
+      frame: 0,
+      taps: 0,
       w,
       h,
     };
@@ -177,6 +185,7 @@ export class Interpreter {
   tap(charId: string): void {
     const s = this.sprites.get(charId);
     if (!s || !s.visible) return;
+    s.taps++;
     this.trigger((b) => b.type === 'START_TAP', charId);
   }
 
@@ -428,6 +437,31 @@ export class Interpreter {
         return;
       }
 
+      case 'RANDOM_MOVE': {
+        const dir = Math.floor((this.opts.random ?? Math.random)() * 4) % 4;
+        const t2 = (['MOVE_RIGHT', 'MOVE_LEFT', 'MOVE_UP', 'MOVE_DOWN'] as const)[dir];
+        return yield* this.exec(t, ch, { ...b, type: t2 });
+      }
+
+      case 'GO_TO': {
+        // Едет прямо в выбранную клетку, без переноса через край
+        const v = Math.round(Number(b.value ?? 0));
+        const tx = v % GRID_W;
+        const ty = Math.floor(v / GRID_W);
+        const dx = tx - s.x;
+        const dy = ty - s.y;
+        const dist = Math.hypot(dx, dy);
+        let last = 0;
+        yield* this.timed(t, dist * STEP_TIME * k, (p) => {
+          s.x += dx * (p - last);
+          s.y += dy * (p - last);
+          last = p;
+        });
+        s.x = tx;
+        s.y = ty;
+        return;
+      }
+
       case 'TURN_CW':
       case 'TURN_CCW': {
         const sign = b.type === 'TURN_CW' ? 1 : -1;
@@ -484,6 +518,18 @@ export class Interpreter {
         s.scale = 100;
         return;
 
+      case 'NEXT_FRAME': {
+        const count = 1 + (ch.frames?.length ?? 0);
+        s.frame = (s.frame + 1) % count;
+        // Смена кадра — короткое действие, чтобы цикл «кадр + шаг» выглядел как ходьба
+        let el = 0;
+        while (el < 0.1 * k - 1e-9) {
+          yield* this.frame(t);
+          el += this.dt;
+        }
+        return;
+      }
+
       case 'HIDE':
       case 'SHOW': {
         const target = b.type === 'SHOW' ? 1 : 0;
@@ -528,6 +574,12 @@ export class Interpreter {
           yield* this.frame(t);
           el += this.dt;
         }
+        return;
+      }
+
+      case 'WAIT_TAP': {
+        const n0 = s.taps;
+        while (s.taps === n0) yield* this.frame(t);
         return;
       }
 

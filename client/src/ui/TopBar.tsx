@@ -5,6 +5,9 @@ import { Icon, FlagIcon } from './Icon';
 import { useProject } from '../store/project';
 import { unlockAudio } from '../audio';
 import { Logo } from './Logo';
+import { maybeCelebrate } from './Celebration';
+import { SampleButton } from './SamplePlayer';
+import { canRecordVideo, downloadBlob, startVideo, stopVideo, useVideo, MAX_VIDEO_SEC } from '../stage/videoRecorder';
 
 export function TopBar() {
   const t = useT();
@@ -12,6 +15,11 @@ export function TopBar() {
   const lang = useLang((s) => s.lang);
   const setLang = useLang((s) => s.setLang);
   const hasChars = useProject((s) => s.project.scenes.some((sc) => sc.characters.length > 0));
+  const video = useVideo();
+  const toggleVideo = () => {
+    if (video.recording) stopVideo();
+    else void startVideo(({ blob, name }) => { downloadBlob(blob, name); ui.showToast('toast.videoSaved'); });
+  };
 
   const btn = (icon: string, key: string, onClick: () => void, extra = '') => (
     <button className={'tb-btn ' + extra} onClick={onClick} title={t(key)} aria-label={t(key)}>
@@ -26,7 +34,7 @@ export function TopBar() {
       <div className="tb-group run">
         <button
           className={'run-btn flag' + (ui.running ? ' on' : '')}
-          onClick={() => { unlockAudio(); greenFlag(); }}
+          onClick={() => { unlockAudio(); greenFlag(); maybeCelebrate(); }}
           title={t('top.flag')}
           aria-label={t('top.flag')}
           disabled={!hasChars}
@@ -36,6 +44,18 @@ export function TopBar() {
         <button className="run-btn stop" onClick={stopAll} title={t('top.stop')} aria-label={t('top.stop')}>
           <Icon name="stop" filled />
         </button>
+        {canRecordVideo() && (
+          <button
+            className={'run-btn rec' + (video.recording ? ' on' : '')}
+            onClick={toggleVideo}
+            disabled={!hasChars}
+            title={video.recording ? t('video.stop') : t('video.start', { n: MAX_VIDEO_SEC })}
+            aria-label={video.recording ? t('video.stop') : t('video.start', { n: MAX_VIDEO_SEC })}
+          >
+            <span className="rec-dot" />
+            {video.recording && <span className="rec-time">{Math.floor(video.seconds / 60)}:{String(video.seconds % 60).padStart(2, '0')}</span>}
+          </button>
+        )}
       </div>
       <div className="tb-group">
         {btn('text', 'top.text', () => ui.open('text', null))}
@@ -47,6 +67,7 @@ export function TopBar() {
           document.documentElement.requestFullscreen?.().catch(() => {});
         })}
       </div>
+      <SampleButton />
       <div className="tb-group">
         {btn('save', 'top.save', () => ui.open('save'))}
         {btn('open', 'top.open', () => ui.open('open'))}

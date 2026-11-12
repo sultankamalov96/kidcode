@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Modal } from '../Modal';
 import { Icon } from '../Icon';
 import { useLang, useT } from '../../i18n';
-import { getBackgrounds, getCharacters, imageUrl, libName, searchItems, type LibItem } from '../../library';
+import { getBackgrounds, getCharacters, imageUrl, libName, libraryFrames, searchItems, type LibItem } from '../../library';
 import { useUi } from '../../store/ui';
 import { addCharacter, setBackground } from '../../store/actions';
 import { ImageError, processImageFile } from '../../storage/images';
@@ -42,6 +42,7 @@ function Grid({ items, onPick, lang, wide }: { items: LibItem[]; onPick: (it: Li
         <button key={it.id} className={'gal-item' + (wide ? ' wide' : '')} onClick={() => onPick(it)} title={libName(it.names, lang)}>
           <img src={imageUrl({ type: 'library', id: it.id }) ?? ''} alt="" loading="lazy" draggable={false} />
           <span>{libName(it.names, lang)}</span>
+          {it.frames && <span className="gal-badge" aria-hidden="true">▶</span>}
         </button>
       ))}
     </>
@@ -59,7 +60,8 @@ export function CharacterGallery() {
     return searchItems(cat === 'all' ? all : all.filter((i) => i.category === cat), q);
   }, [q, cat]);
   const add = (name: string, image: Parameters<typeof addCharacter>[1]) => {
-    if (!addCharacter(name, image)) ui.showToast('toast.maxCharacters', 'error', { n: MAX_CHARACTERS });
+    const frames = image.type === 'library' ? libraryFrames(image.id) : undefined;
+    if (!addCharacter(name, image, frames)) ui.showToast('toast.maxCharacters', 'error', { n: MAX_CHARACTERS });
     ui.close();
   };
   const up = useUpload((img, name) => add(name || t('chars.myCharacter'), { type: 'custom', data: img.data, w: img.w, h: img.h }));
