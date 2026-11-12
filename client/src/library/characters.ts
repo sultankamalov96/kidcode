@@ -1,0 +1,313 @@
+// Библиотека персонажей. Нарисованы с нуля простыми SVG-формами (свой контент, CC0).
+// viewBox у всех 0 0 100 100. Модуль подгружается лениво.
+
+import type { LibItem } from './types';
+
+const O = 'stroke="#2b2b3a" stroke-width="3" stroke-linejoin="round"';
+
+/** Пара глаз */
+const eyes = (x1: number, x2: number, y: number, r = 5) =>
+  `<circle cx="${x1}" cy="${y}" r="${r}" fill="#fff" ${O}/><circle cx="${x2}" cy="${y}" r="${r}" fill="#fff" ${O}/>` +
+  `<circle cx="${x1 + 1}" cy="${y + 1}" r="${r * 0.5}" fill="#2b2b3a"/><circle cx="${x2 + 1}" cy="${y + 1}" r="${r * 0.5}" fill="#2b2b3a"/>`;
+const smile = (cx: number, cy: number, w = 8) =>
+  `<path d="M${cx - w} ${cy} Q${cx} ${cy + w} ${cx + w} ${cy}" fill="none" ${O} stroke-linecap="round"/>`;
+const cheeks = (x1: number, x2: number, y: number) =>
+  `<circle cx="${x1}" cy="${y}" r="4" fill="#ff8fa3" opacity=".7"/><circle cx="${x2}" cy="${y}" r="4" fill="#ff8fa3" opacity=".7"/>`;
+const legs4 = (c: string, y = 72) =>
+  [24, 36, 62, 74].map((x) => `<rect x="${x}" y="${y}" width="8" height="20" rx="3" fill="${c}" ${O}/>`).join('');
+
+/** Круглоголовое животное: голова + уши заданной формы */
+function headAnimal(c: string, ears: string, extra = '', belly = '') {
+  return (
+    ears +
+    `<ellipse cx="50" cy="78" rx="24" ry="18" fill="${c}" ${O}/>${belly}` +
+    `<circle cx="50" cy="44" r="28" fill="${c}" ${O}/>` +
+    eyes(40, 60, 40) + cheeks(32, 68, 52) + extra
+  );
+}
+
+/** Человечек */
+function person(skin: string, hair: string, shirt: string, extra = '', hairShape?: string) {
+  return (
+    `<rect x="34" y="56" width="32" height="30" rx="10" fill="${shirt}" ${O}/>` +
+    `<rect x="36" y="82" width="10" height="14" rx="3" fill="#3d5a80" ${O}/><rect x="54" y="82" width="10" height="14" rx="3" fill="#3d5a80" ${O}/>` +
+    `<circle cx="50" cy="34" r="22" fill="${skin}" ${O}/>` +
+    (hairShape ?? `<path d="M28 32 Q30 10 50 10 Q70 10 72 32 Q62 22 50 24 Q38 22 28 32Z" fill="${hair}" ${O}/>`) +
+    eyes(42, 58, 34, 4) + smile(50, 44, 6) + extra
+  );
+}
+
+/** Транспорт */
+const wheel = (x: number, y: number, r = 9) =>
+  `<circle cx="${x}" cy="${y}" r="${r}" fill="#2b2b3a"/><circle cx="${x}" cy="${y}" r="${r * 0.4}" fill="#ccc"/>`;
+
+const C: Array<[string, string, string, string, string, string]> = [
+  // id, категория, ky, ru, en, svg
+  // ── Животные ──
+  ['cat', 'animals', 'Мышык', 'Кошка', 'Cat',
+    headAnimal('#ffb347', `<path d="M26 34 L28 8 L46 22Z M74 34 L72 8 L54 22Z" fill="#ffb347" ${O}/>`,
+      `<path d="M47 50 L53 50 L50 54Z" fill="#ff6b81"/>${smile(50, 55, 5)}<path d="M20 50 L34 52 M20 58 L34 56 M80 50 L66 52 M80 58 L66 56" ${O}/>`)],
+  ['dog', 'animals', 'Ит', 'Собака', 'Dog',
+    headAnimal('#c89f73', `<ellipse cx="22" cy="40" rx="10" ry="20" fill="#8b5e3c" ${O}/><ellipse cx="78" cy="40" rx="10" ry="20" fill="#8b5e3c" ${O}/>`,
+      `<ellipse cx="50" cy="54" rx="7" ry="5" fill="#2b2b3a"/>${smile(50, 58, 6)}`)],
+  ['rabbit', 'animals', 'Коён', 'Кролик', 'Rabbit',
+    headAnimal('#f1f1f1', `<ellipse cx="38" cy="16" rx="8" ry="20" fill="#f1f1f1" ${O}/><ellipse cx="62" cy="16" rx="8" ry="20" fill="#f1f1f1" ${O}/><ellipse cx="38" cy="16" rx="3" ry="13" fill="#ffb3c1"/><ellipse cx="62" cy="16" rx="3" ry="13" fill="#ffb3c1"/>`,
+      `<circle cx="50" cy="52" r="3" fill="#ff6b81"/><rect x="45" y="56" width="10" height="7" fill="#fff" ${O}/>`)],
+  ['bear', 'animals', 'Аюу', 'Медведь', 'Bear',
+    headAnimal('#9c6b3f', `<circle cx="26" cy="22" r="10" fill="#9c6b3f" ${O}/><circle cx="74" cy="22" r="10" fill="#9c6b3f" ${O}/>`,
+      `<ellipse cx="50" cy="55" rx="11" ry="8" fill="#d9b48f"/><circle cx="50" cy="51" r="4" fill="#2b2b3a"/>`)],
+  ['panda', 'animals', 'Панда', 'Панда', 'Panda',
+    `<circle cx="26" cy="22" r="10" fill="#2b2b3a"/><circle cx="74" cy="22" r="10" fill="#2b2b3a"/>` +
+    `<ellipse cx="50" cy="78" rx="24" ry="18" fill="#2b2b3a"/><circle cx="50" cy="44" r="28" fill="#fff" ${O}/>` +
+    `<ellipse cx="39" cy="42" rx="8" ry="10" fill="#2b2b3a"/><ellipse cx="61" cy="42" rx="8" ry="10" fill="#2b2b3a"/>` +
+    `<circle cx="40" cy="41" r="3" fill="#fff"/><circle cx="60" cy="41" r="3" fill="#fff"/><ellipse cx="50" cy="54" rx="5" ry="3.5" fill="#2b2b3a"/>${smile(50, 58, 5)}`],
+  ['fox', 'animals', 'Түлкү', 'Лиса', 'Fox',
+    `<path d="M24 34 L22 6 L44 22Z M76 34 L78 6 L56 22Z" fill="#ff7f2a" ${O}/><ellipse cx="50" cy="78" rx="22" ry="18" fill="#ff7f2a" ${O}/>` +
+    `<path d="M20 34 Q50 20 80 34 Q74 64 50 70 Q26 64 20 34Z" fill="#ff7f2a" ${O}/><path d="M30 50 Q50 56 70 50 Q62 66 50 69 Q38 66 30 50Z" fill="#fff"/>` +
+    eyes(40, 60, 42, 4) + `<circle cx="50" cy="62" r="4" fill="#2b2b3a"/>`],
+  ['lion', 'animals', 'Арстан', 'Лев', 'Lion',
+    `<circle cx="50" cy="44" r="40" fill="#c96b1c" ${O}/><ellipse cx="50" cy="82" rx="22" ry="14" fill="#f4b942" ${O}/>` +
+    `<circle cx="50" cy="44" r="26" fill="#f4b942" ${O}/>` + eyes(41, 59, 40) + `<path d="M45 50 L55 50 L50 56Z" fill="#7a3e00"/>${smile(50, 58, 6)}`],
+  ['elephant', 'animals', 'Пил', 'Слон', 'Elephant',
+    `<ellipse cx="22" cy="42" rx="18" ry="22" fill="#a7b6c8" ${O}/><ellipse cx="78" cy="42" rx="18" ry="22" fill="#a7b6c8" ${O}/>` +
+    `<ellipse cx="50" cy="80" rx="26" ry="16" fill="#a7b6c8" ${O}/><circle cx="50" cy="42" r="24" fill="#a7b6c8" ${O}/>` +
+    `<path d="M44 52 Q44 80 56 88 Q60 84 56 80 Q52 74 56 52Z" fill="#a7b6c8" ${O}/>` + eyes(41, 59, 38, 4)],
+  ['giraffe', 'animals', 'Жираф', 'Жираф', 'Giraffe',
+    `<rect x="44" y="30" width="14" height="50" fill="#f6c453" ${O}/><ellipse cx="50" cy="84" rx="22" ry="12" fill="#f6c453" ${O}/>` +
+    `<ellipse cx="54" cy="22" rx="18" ry="14" fill="#f6c453" ${O}/><line x1="46" y1="10" x2="44" y2="2" ${O}/><line x1="58" y1="10" x2="60" y2="2" ${O}/>` +
+    `<circle cx="49" cy="46" r="4" fill="#b5651d"/><circle cx="53" cy="62" r="4" fill="#b5651d"/><circle cx="40" cy="84" r="4" fill="#b5651d"/><circle cx="60" cy="82" r="4" fill="#b5651d"/>` +
+    eyes(48, 62, 20, 4)],
+  ['monkey', 'animals', 'Маймыл', 'Обезьяна', 'Monkey',
+    headAnimal('#8b5e3c', `<circle cx="20" cy="44" r="10" fill="#d9b48f" ${O}/><circle cx="80" cy="44" r="10" fill="#d9b48f" ${O}/>`,
+      `<ellipse cx="50" cy="54" rx="16" ry="12" fill="#d9b48f"/>${smile(50, 56, 7)}`)],
+  ['frog', 'animals', 'Бака', 'Лягушка', 'Frog',
+    `<ellipse cx="50" cy="66" rx="36" ry="26" fill="#5cc46b" ${O}/><circle cx="32" cy="34" r="12" fill="#5cc46b" ${O}/><circle cx="68" cy="34" r="12" fill="#5cc46b" ${O}/>` +
+    eyes(32, 68, 34, 7) + smile(50, 64, 16) + cheeks(26, 74, 60)],
+  ['fish', 'animals', 'Балык', 'Рыбка', 'Fish',
+    `<path d="M70 50 L96 30 L96 70Z" fill="#ff9f1c" ${O}/><ellipse cx="44" cy="50" rx="36" ry="26" fill="#ffbf69" ${O}/>` +
+    `<path d="M40 26 Q50 14 60 28" fill="#ff9f1c" ${O}/>` + eyes(26, 26, 44, 6) + smile(26, 60, 5)],
+  ['bird', 'animals', 'Куш', 'Птичка', 'Bird',
+    `<ellipse cx="50" cy="56" rx="32" ry="28" fill="#4fc3f7" ${O}/><path d="M48 60 Q70 50 80 70 Q60 80 48 60Z" fill="#0288d1" ${O}/>` +
+    eyes(38, 56, 44, 5) + `<path d="M44 54 L56 54 L50 64Z" fill="#ffb300" ${O}/><line x1="42" y1="84" x2="40" y2="96" ${O}/><line x1="58" y1="84" x2="60" y2="96" ${O}/>`],
+  ['chicken', 'animals', 'Тоок', 'Курица', 'Chicken',
+    `<path d="M40 14 Q44 4 50 12 Q56 4 60 14Z" fill="#e53935" ${O}/><ellipse cx="50" cy="56" rx="30" ry="34" fill="#fff" ${O}/>` +
+    eyes(40, 60, 38, 4) + `<path d="M44 46 L56 46 L50 56Z" fill="#ffb300" ${O}/><path d="M50 56 Q46 64 50 66 Q54 64 50 56" fill="#e53935"/>`],
+  ['duck', 'animals', 'Өрдөк', 'Утка', 'Duck',
+    `<ellipse cx="50" cy="70" rx="38" ry="22" fill="#ffd54f" ${O}/><circle cx="40" cy="36" r="20" fill="#ffd54f" ${O}/>` +
+    `<ellipse cx="18" cy="40" rx="12" ry="6" fill="#ff8f00" ${O}/>` + eyes(34, 48, 30, 4)],
+  ['owl', 'animals', 'Үкү', 'Сова', 'Owl',
+    `<path d="M20 30 L26 10 L40 22Z M80 30 L74 10 L60 22Z" fill="#8d6e63" ${O}/><ellipse cx="50" cy="56" rx="32" ry="38" fill="#8d6e63" ${O}/>` +
+    `<ellipse cx="50" cy="68" rx="20" ry="22" fill="#d7ccc8"/>` + eyes(37, 63, 38, 10) + `<path d="M46 48 L54 48 L50 56Z" fill="#ffb300"/>`],
+  ['penguin', 'animals', 'Пингвин', 'Пингвин', 'Penguin',
+    `<ellipse cx="50" cy="54" rx="30" ry="40" fill="#2b2b3a"/><ellipse cx="50" cy="62" rx="20" ry="30" fill="#fff"/>` +
+    eyes(42, 58, 34, 4) + `<path d="M44 42 L56 42 L50 50Z" fill="#ffb300"/><ellipse cx="40" cy="94" rx="8" ry="4" fill="#ffb300"/><ellipse cx="60" cy="94" rx="8" ry="4" fill="#ffb300"/>`],
+  ['snake', 'animals', 'Жылан', 'Змея', 'Snake',
+    `<path d="M10 80 Q30 60 50 80 Q70 100 86 70 Q90 56 76 50" fill="none" stroke="#66bb6a" stroke-width="16" stroke-linecap="round"/>` +
+    `<circle cx="74" cy="40" r="16" fill="#66bb6a" ${O}/>` + eyes(68, 80, 36, 4) + `<path d="M74 54 L74 62 M74 62 L70 66 M74 62 L78 66" stroke="#e53935" stroke-width="2"/>`],
+  ['turtle', 'animals', 'Ташбака', 'Черепаха', 'Turtle',
+    `<circle cx="84" cy="56" r="12" fill="#9ccc65" ${O}/>${legs4('#9ccc65', 64)}<path d="M14 70 Q14 30 50 30 Q80 30 80 70Z" fill="#558b2f" ${O}/>` +
+    `<path d="M30 50 L50 40 L70 50 L60 66 L40 66Z" fill="#7cb342"/><circle cx="88" cy="53" r="2.5" fill="#2b2b3a"/>`],
+  ['butterfly', 'animals', 'Көпөлөк', 'Бабочка', 'Butterfly',
+    `<ellipse cx="28" cy="36" rx="22" ry="24" fill="#f06292" ${O}/><ellipse cx="72" cy="36" rx="22" ry="24" fill="#f06292" ${O}/>` +
+    `<ellipse cx="32" cy="72" rx="16" ry="16" fill="#ba68c8" ${O}/><ellipse cx="68" cy="72" rx="16" ry="16" fill="#ba68c8" ${O}/>` +
+    `<ellipse cx="50" cy="54" rx="6" ry="34" fill="#2b2b3a"/><path d="M48 22 Q40 6 34 8 M52 22 Q60 6 66 8" fill="none" ${O}/>`],
+  ['cow', 'animals', 'Уй', 'Корова', 'Cow',
+    `<path d="M24 26 Q16 12 22 8 M76 26 Q84 12 78 8" fill="none" stroke="#bfa27a" stroke-width="6" stroke-linecap="round"/>` +
+    headAnimal('#fff', `<ellipse cx="18" cy="36" rx="10" ry="6" fill="#fff" ${O}/><ellipse cx="82" cy="36" rx="10" ry="6" fill="#fff" ${O}/>`,
+      `<ellipse cx="50" cy="58" rx="16" ry="10" fill="#ffb3c1" ${O}/><circle cx="44" cy="58" r="2.5" fill="#2b2b3a"/><circle cx="56" cy="58" r="2.5" fill="#2b2b3a"/><circle cx="64" cy="28" r="6" fill="#2b2b3a"/>`)],
+  ['sheep', 'animals', 'Кой', 'Овца', 'Sheep',
+    `<path d="M20 60 Q10 40 26 30 Q30 12 50 16 Q70 12 74 30 Q90 40 80 60 Q86 84 50 86 Q14 84 20 60Z" fill="#f5f5f5" ${O}/>` +
+    `<ellipse cx="50" cy="52" rx="16" ry="20" fill="#5d4037" ${O}/>` + eyes(44, 56, 48, 4)],
+  ['goat', 'animals', 'Эчки', 'Коза', 'Goat',
+    `<path d="M36 22 Q28 4 16 10 M64 22 Q72 4 84 10" fill="none" stroke="#8d6e63" stroke-width="6" stroke-linecap="round"/>` +
+    `<ellipse cx="50" cy="44" rx="22" ry="28" fill="#e0d6c8" ${O}/><path d="M44 70 L50 90 L56 70Z" fill="#e0d6c8" ${O}/>` + eyes(42, 58, 38, 4)],
+  ['pig', 'animals', 'Чочко', 'Свинка', 'Pig',
+    headAnimal('#ffb3c1', `<path d="M24 30 L26 12 L40 22Z M76 30 L74 12 L60 22Z" fill="#ff8fa3" ${O}/>`,
+      `<ellipse cx="50" cy="56" rx="12" ry="8" fill="#ff8fa3" ${O}/><circle cx="46" cy="56" r="2" fill="#2b2b3a"/><circle cx="54" cy="56" r="2" fill="#2b2b3a"/>`)],
+  ['wolf', 'animals', 'Карышкыр', 'Волк', 'Wolf',
+    `<path d="M24 34 L24 6 L44 22Z M76 34 L76 6 L56 22Z" fill="#90a4ae" ${O}/><ellipse cx="50" cy="80" rx="22" ry="16" fill="#90a4ae" ${O}/>` +
+    `<path d="M20 34 Q50 18 80 34 Q74 66 50 72 Q26 66 20 34Z" fill="#90a4ae" ${O}/><path d="M36 54 Q50 58 64 54 Q60 68 50 70 Q40 68 36 54Z" fill="#eceff1"/>` +
+    eyes(40, 60, 42, 4) + `<circle cx="50" cy="60" r="4" fill="#2b2b3a"/>`],
+  ['whale', 'animals', 'Кит', 'Кит', 'Whale',
+    `<path d="M8 60 Q8 30 46 30 Q84 30 84 56 L96 40 L96 76 L84 64 Q74 86 40 86 Q8 86 8 60Z" fill="#4f8fe0" ${O}/>` +
+    `<path d="M16 68 Q40 80 70 70" fill="#cde3ff"/>` + eyes(28, 28, 52, 5) + `<path d="M46 26 Q44 14 38 12 M46 26 Q48 14 54 12" fill="none" stroke="#4fc3f7" stroke-width="3"/>`],
+  ['camel', 'animals', 'Төө', 'Верблюд', 'Camel',
+    `${legs4('#d4a373', 66)}<path d="M14 70 Q16 40 32 40 Q38 24 46 40 Q54 26 62 40 Q72 44 74 56 L76 36 Q76 22 88 22 Q96 24 94 32 L86 34 L84 70Z" fill="#d4a373" ${O}/>` +
+    `<circle cx="88" cy="28" r="2.5" fill="#2b2b3a"/>`],
+  // ── Местные ──
+  ['horse', 'local', 'Ат', 'Конь', 'Horse',
+    `${legs4('#8d5524', 62)}<path d="M16 66 Q14 44 34 42 L64 42 L70 20 Q74 10 86 14 L94 28 Q92 34 84 32 L80 50 Q80 70 66 70 L22 70Z" fill="#a0522d" ${O}/>` +
+    `<path d="M66 22 Q60 30 64 44 L70 40 Q68 30 72 20Z" fill="#3e2723"/><path d="M16 50 Q4 56 8 76" fill="none" stroke="#3e2723" stroke-width="6" stroke-linecap="round"/>` +
+    `<circle cx="82" cy="22" r="2.5" fill="#2b2b3a"/>`],
+  ['yak', 'local', 'Топоз', 'Як', 'Yak',
+    `${legs4('#3e2723', 66)}<path d="M10 70 Q8 34 40 32 L72 34 Q90 36 90 56 Q88 74 70 74 L16 76Z" fill="#4e342e" ${O}/>` +
+    `<path d="M12 70 L16 84 L22 72 L28 86 L34 72 L40 86 L46 72 L52 86 L58 72 L64 86 L70 72" fill="#4e342e" ${O}/>` +
+    `<path d="M76 34 Q70 20 62 22 M88 36 Q96 22 98 30" fill="none" stroke="#e0d6c8" stroke-width="5" stroke-linecap="round"/><circle cx="82" cy="48" r="3" fill="#fff"/>`],
+  ['eagle', 'local', 'Бүркүт', 'Беркут', 'Golden eagle',
+    `<path d="M50 40 Q20 20 2 34 Q18 40 20 50 Q34 46 50 56 Q66 46 80 50 Q82 40 98 34 Q80 20 50 40Z" fill="#6d4c41" ${O}/>` +
+    `<ellipse cx="50" cy="60" rx="14" ry="22" fill="#795548" ${O}/><circle cx="50" cy="32" r="12" fill="#d7a86e" ${O}/>` +
+    `<path d="M50 34 L60 38 L52 44Z" fill="#ffb300" ${O}/><circle cx="46" cy="30" r="2.5" fill="#2b2b3a"/><path d="M42 82 L40 94 M58 82 L60 94" ${O}/>`],
+  ['yurt', 'local', 'Боз үй', 'Юрта', 'Yurt',
+    `<path d="M10 56 L10 90 L90 90 L90 56Z" fill="#f5ebe0" ${O}/><path d="M6 58 Q50 10 94 58Z" fill="#fefae0" ${O}/>` +
+    `<path d="M10 70 L90 70" stroke="#c1121f" stroke-width="5"/><path d="M14 76 L20 70 L26 76 L32 70 L38 76 M62 76 L68 70 L74 76 L80 70 L86 76" fill="none" stroke="#c1121f" stroke-width="2.5"/>` +
+    `<path d="M40 90 L40 66 Q50 58 60 66 L60 90Z" fill="#c1121f" ${O}/><ellipse cx="50" cy="26" rx="8" ry="4" fill="#c1121f" ${O}/>`],
+  ['komuz', 'local', 'Комуз', 'Комуз', 'Komuz',
+    `<path d="M30 92 Q8 86 14 64 Q20 48 36 50 L70 14 L78 20 L48 60 Q56 74 46 86 Q40 94 30 92Z" fill="#b5651d" ${O}/>` +
+    `<circle cx="28" cy="72" r="7" fill="#5d3a1a"/><line x1="22" y1="82" x2="74" y2="18" stroke="#eee" stroke-width="1.5"/><line x1="26" y1="84" x2="76" y2="20" stroke="#eee" stroke-width="1.5"/>` +
+    `<rect x="70" y="8" width="12" height="10" rx="2" fill="#5d3a1a" ${O} transform="rotate(40 76 13)"/>`],
+  ['kalpak', 'local', 'Калпак', 'Калпак', 'Kalpak',
+    `<path d="M20 82 Q30 20 50 10 Q70 20 80 82Z" fill="#fefae0" ${O}/><path d="M14 80 L30 58 L36 82Z M86 80 L70 58 L64 82Z" fill="#2b2b3a" ${O}/>` +
+    `<path d="M40 70 Q50 40 60 70 M44 60 L56 60" fill="none" stroke="#2b2b3a" stroke-width="3"/><circle cx="50" cy="10" r="4" fill="#c1121f"/>`],
+  ['boy_local', 'local', 'Бала калпакчан', 'Мальчик в калпаке', 'Boy in kalpak',
+    person('#f2c9a0', '#2b2b3a', '#1e88e5', '', `<path d="M30 30 Q36 0 50 -2 Q64 0 70 30Z" fill="#fefae0" ${O}/><path d="M28 30 L36 18 L40 30Z M72 30 L64 18 L60 30Z" fill="#2b2b3a"/>`)],
+  ['girl_local', 'local', 'Кыз элечекчен', 'Девочка в платке', 'Girl in headscarf',
+    person('#f2c9a0', '#2b2b3a', '#e53935', '', `<path d="M26 40 Q22 6 50 8 Q78 6 74 40 Q70 24 50 22 Q30 24 26 40Z" fill="#fdd835" ${O}/>`)],
+  ['boorsok', 'local', 'Боорсок', 'Боорсоки', 'Boorsok',
+    [[30, 40], [62, 36], [46, 64], [24, 72], [72, 68]].map(([x, y]) => `<rect x="${x - 14}" y="${y - 12}" width="28" height="24" rx="10" fill="#e0a458" ${O}/>`).join('')],
+  // ── Люди ──
+  ['boy', 'people', 'Бала', 'Мальчик', 'Boy', person('#f2c9a0', '#5d4037', '#43a047')],
+  ['girl', 'people', 'Кыз', 'Девочка', 'Girl',
+    person('#f2c9a0', '#3e2723', '#ec407a', `<circle cx="24" cy="40" r="7" fill="#3e2723"/><circle cx="76" cy="40" r="7" fill="#3e2723"/>`)],
+  ['teacher', 'people', 'Мугалим', 'Учитель', 'Teacher',
+    person('#e8b98f', '#6d4c41', '#7e57c2', `<circle cx="42" cy="34" r="6" fill="none" ${O}/><circle cx="58" cy="34" r="6" fill="none" ${O}/><line x1="48" y1="34" x2="52" y2="34" ${O}/>`)],
+  ['grandpa', 'people', 'Чоң ата', 'Дедушка', 'Grandpa',
+    person('#e8b98f', '#ddd', '#795548', `<path d="M36 46 Q50 70 64 46 Q58 54 50 54 Q42 54 36 46Z" fill="#eee" ${O}/>`, `<path d="M28 30 Q34 18 40 22 M72 30 Q66 18 60 22" fill="none" stroke="#ddd" stroke-width="6"/>`)],
+  ['grandma', 'people', 'Чоң эне', 'Бабушка', 'Grandma',
+    person('#e8b98f', '#bbb', '#26a69a', '', `<path d="M26 34 Q26 8 50 8 Q74 8 74 34 Q70 18 50 18 Q30 18 26 34Z" fill="#bbb" ${O}/><circle cx="50" cy="8" r="8" fill="#bbb" ${O}/>`)],
+  ['baby', 'people', 'Бөбөк', 'Малыш', 'Baby',
+    `<ellipse cx="50" cy="76" rx="24" ry="20" fill="#ffe082" ${O}/><circle cx="50" cy="42" r="28" fill="#f2c9a0" ${O}/><path d="M48 16 Q52 8 56 14" fill="none" ${O}/>` +
+    eyes(40, 60, 40, 4) + cheeks(32, 68, 50) + `<circle cx="50" cy="56" r="4" fill="#ff8fa3" ${O}/>`],
+  ['doctor', 'people', 'Дарыгер', 'Врач', 'Doctor',
+    person('#e8b98f', '#2b2b3a', '#fff', `<path d="M46 62 L54 62 M50 58 L50 66" stroke="#e53935" stroke-width="3"/>`)],
+  ['astronaut', 'people', 'Космонавт', 'Космонавт', 'Astronaut',
+    `<rect x="30" y="54" width="40" height="38" rx="12" fill="#eceff1" ${O}/><circle cx="50" cy="36" r="26" fill="#eceff1" ${O}/>` +
+    `<rect x="32" y="24" width="36" height="26" rx="12" fill="#37474f"/><path d="M38 30 Q44 26 50 30" stroke="#90caf9" stroke-width="3" fill="none"/>` +
+    `<rect x="42" y="64" width="16" height="10" rx="2" fill="#ef5350"/>`],
+  ['robot', 'people', 'Робот', 'Робот', 'Robot',
+    `<rect x="26" y="54" width="48" height="36" rx="6" fill="#90a4ae" ${O}/><rect x="28" y="16" width="44" height="36" rx="8" fill="#b0bec5" ${O}/>` +
+    `<line x1="50" y1="16" x2="50" y2="6" ${O}/><circle cx="50" cy="5" r="4" fill="#ef5350"/>` +
+    `<circle cx="40" cy="32" r="6" fill="#4fc3f7" ${O}/><circle cx="60" cy="32" r="6" fill="#4fc3f7" ${O}/><rect x="38" y="42" width="24" height="5" rx="2" fill="#2b2b3a"/>` +
+    `<circle cx="40" cy="70" r="4" fill="#ffd54f"/><circle cx="52" cy="70" r="4" fill="#66bb6a"/><circle cx="64" cy="70" r="4" fill="#ef5350"/>`],
+  // ── Сказочные ──
+  ['dragon', 'fantasy', 'Ажыдаар', 'Дракон', 'Dragon',
+    `<path d="M30 50 Q4 30 10 14 Q26 26 40 40Z M70 50 Q96 30 90 14 Q74 26 60 40Z" fill="#81c784" ${O}/>` +
+    headAnimal('#43a047', `<path d="M34 22 L30 6 L44 18Z M66 22 L70 6 L56 18Z" fill="#fdd835" ${O}/>`,
+      `<circle cx="44" cy="56" r="2" fill="#2b2b3a"/><circle cx="56" cy="56" r="2" fill="#2b2b3a"/>${smile(50, 60, 8)}`, `<ellipse cx="50" cy="80" rx="12" ry="10" fill="#c5e1a5"/>`)],
+  ['unicorn', 'fantasy', 'Мүйүздүү ат', 'Единорог', 'Unicorn',
+    `<path d="M50 4 L44 30 L56 30Z" fill="#ffd54f" ${O}/>` +
+    headAnimal('#fff', `<path d="M28 30 L28 10 L42 22Z M72 30 L72 10 L58 22Z" fill="#fff" ${O}/><path d="M66 20 Q90 30 80 60 Q86 40 70 30Z" fill="#ce93d8" ${O}/>`,
+      `${smile(50, 56, 6)}`)],
+  ['wizard', 'fantasy', 'Сыйкырчы', 'Волшебник', 'Wizard',
+    person('#f2c9a0', '#eee', '#5e35b1', `<path d="M36 48 Q50 76 64 48 Q50 56 36 48Z" fill="#eee" ${O}/>`,
+      `<path d="M24 26 L50 -4 L76 26Z" fill="#5e35b1" ${O}/><circle cx="54" cy="12" r="3" fill="#ffd54f"/>`)],
+  ['princess', 'fantasy', 'Ханбийке', 'Принцесса', 'Princess',
+    person('#f2c9a0', '#ffca28', '#f48fb1', `<path d="M24 34 Q20 60 30 66 M76 34 Q80 60 70 66" fill="none" stroke="#ffca28" stroke-width="6"/>`,
+      `<path d="M28 32 Q30 12 50 12 Q70 12 72 32 Q62 22 50 24 Q38 22 28 32Z" fill="#ffca28" ${O}/><path d="M36 14 L40 2 L46 10 L50 0 L54 10 L60 2 L64 14Z" fill="#ffd54f" ${O}/>`)],
+  ['knight', 'fantasy', 'Баатыр', 'Богатырь', 'Hero',
+    person('#e8b98f', '#5d4037', '#8d6e63', `<rect x="68" y="50" width="6" height="40" fill="#cfd8dc" ${O}/><rect x="62" y="62" width="18" height="5" fill="#795548"/>`,
+      `<path d="M26 34 Q26 6 50 6 Q74 6 74 34 L66 26 L34 26Z" fill="#b0bec5" ${O}/><line x1="50" y1="6" x2="50" y2="-2" stroke="#e53935" stroke-width="4"/>`)],
+  ['ghost', 'fantasy', 'Арбак', 'Привидение', 'Ghost',
+    `<path d="M18 94 L18 44 Q18 8 50 8 Q82 8 82 44 L82 94 L72 84 L62 94 L50 84 L38 94 L28 84Z" fill="#f5f5f5" ${O}/>` +
+    eyes(40, 60, 40, 6) + `<ellipse cx="50" cy="58" rx="6" ry="8" fill="#2b2b3a"/>`],
+  ['monster', 'fantasy', 'Желмогуз', 'Монстрик', 'Monster',
+    `<path d="M20 90 Q10 40 30 20 Q50 4 70 20 Q90 40 80 90Z" fill="#ab47bc" ${O}/><circle cx="50" cy="38" r="14" fill="#fff" ${O}/><circle cx="52" cy="40" r="7" fill="#2b2b3a"/>` +
+    `<path d="M34 64 Q50 80 66 64Z" fill="#fff" ${O}/><path d="M30 22 L24 6 M70 22 L76 6" ${O}/>`],
+  ['alien', 'fantasy', 'Келгин', 'Инопланетянин', 'Alien',
+    `<rect x="36" y="62" width="28" height="30" rx="10" fill="#9ccc65" ${O}/><ellipse cx="50" cy="40" rx="30" ry="26" fill="#9ccc65" ${O}/>` +
+    `<line x1="36" y1="18" x2="28" y2="4" ${O}/><line x1="64" y1="18" x2="72" y2="4" ${O}/><circle cx="28" cy="4" r="4" fill="#ffeb3b"/><circle cx="72" cy="4" r="4" fill="#ffeb3b"/>` +
+    `<ellipse cx="38" cy="40" rx="8" ry="11" fill="#2b2b3a"/><ellipse cx="62" cy="40" rx="8" ry="11" fill="#2b2b3a"/>${smile(50, 54, 6)}`],
+  // ── Транспорт ──
+  ['car', 'transport', 'Машина', 'Машина', 'Car',
+    `<path d="M8 70 L8 52 Q10 46 20 46 L30 28 Q34 24 40 24 L64 24 Q70 24 74 30 L84 46 Q94 48 94 56 L94 70Z" fill="#e53935" ${O}/>` +
+    `<path d="M34 30 L42 30 L42 46 L26 46Z M48 30 L64 30 L74 46 L48 46Z" fill="#bbdefb" ${O}/>` + wheel(28, 72, 11) + wheel(74, 72, 11)],
+  ['bus', 'transport', 'Автобус', 'Автобус', 'Bus',
+    `<rect x="6" y="24" width="88" height="50" rx="8" fill="#fbc02d" ${O}/>` +
+    [14, 34, 54].map((x) => `<rect x="${x}" y="32" width="16" height="16" rx="2" fill="#bbdefb" ${O}/>`).join('') +
+    `<rect x="74" y="32" width="14" height="34" rx="2" fill="#bbdefb" ${O}/>` + wheel(26, 76, 10) + wheel(72, 76, 10)],
+  ['train', 'transport', 'Поезд', 'Паровоз', 'Train',
+    `<rect x="40" y="20" width="44" height="50" rx="4" fill="#1e88e5" ${O}/><rect x="10" y="40" width="34" height="30" rx="4" fill="#1565c0" ${O}/>` +
+    `<rect x="16" y="22" width="12" height="18" fill="#2b2b3a"/><rect x="50" y="28" width="24" height="16" rx="2" fill="#bbdefb" ${O}/>` +
+    wheel(22, 76, 9) + wheel(50, 76, 9) + wheel(74, 76, 9) + `<circle cx="14" cy="12" r="6" fill="#ddd"/><circle cx="24" cy="8" r="4" fill="#ddd"/>`],
+  ['plane', 'transport', 'Учак', 'Самолёт', 'Plane',
+    `<path d="M40 50 L20 14 L32 14 L60 48Z M40 54 L20 88 L32 88 L60 56Z" fill="#90caf9" ${O}/>` +
+    `<path d="M6 52 Q6 42 20 42 L84 42 Q98 46 98 52 Q98 58 84 62 L20 62 Q6 62 6 52Z" fill="#eceff1" ${O}/>` +
+    `<path d="M8 50 L4 30 L16 30 L22 44Z" fill="#e53935" ${O}/>` + [40, 52, 64].map((x) => `<circle cx="${x}" cy="50" r="3.5" fill="#64b5f6"/>`).join('')],
+  ['rocket', 'transport', 'Ракета', 'Ракета', 'Rocket',
+    `<path d="M50 4 Q76 24 70 70 L30 70 Q24 24 50 4Z" fill="#eceff1" ${O}/><path d="M30 56 L14 80 L32 74Z M70 56 L86 80 L68 74Z" fill="#e53935" ${O}/>` +
+    `<circle cx="50" cy="38" r="10" fill="#64b5f6" ${O}/><path d="M38 72 Q50 100 62 72Z" fill="#ffb300"/><path d="M44 72 Q50 88 56 72Z" fill="#ff7043"/>`],
+  ['boat', 'transport', 'Кеме', 'Кораблик', 'Boat',
+    `<path d="M50 10 L50 64 L84 60Z" fill="#fff" ${O}/><path d="M46 20 L46 62 L18 60Z" fill="#ffcdd2" ${O}/>` +
+    `<path d="M8 66 L92 66 L78 88 L22 88Z" fill="#8d6e63" ${O}/>`],
+  ['bike', 'transport', 'Велосипед', 'Велосипед', 'Bike',
+    `<circle cx="24" cy="66" r="18" fill="none" stroke="#2b2b3a" stroke-width="5"/><circle cx="76" cy="66" r="18" fill="none" stroke="#2b2b3a" stroke-width="5"/>` +
+    `<path d="M24 66 L42 40 L66 40 L76 66 M42 40 L52 66 L66 40 M40 32 L50 32 M66 40 L62 26 L72 26" fill="none" stroke="#43a047" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`],
+  ['helicopter', 'transport', 'Тик учак', 'Вертолёт', 'Helicopter',
+    `<line x1="10" y1="16" x2="90" y2="16" stroke="#2b2b3a" stroke-width="5" stroke-linecap="round"/><line x1="50" y1="16" x2="50" y2="30" ${O}/>` +
+    `<path d="M60 50 L96 44 L96 56Z" fill="#ffb300" ${O}/><ellipse cx="44" cy="52" rx="30" ry="22" fill="#ffb300" ${O}/>` +
+    `<path d="M24 50 Q26 36 42 34 L42 52Z" fill="#bbdefb" ${O}/><path d="M24 84 L68 84 M34 74 L32 84 M56 74 L58 84" ${O}/>`],
+  // ── Еда ──
+  ['apple', 'food', 'Алма', 'Яблоко', 'Apple',
+    `<path d="M50 30 Q30 16 18 36 Q6 64 30 88 Q40 96 50 88 Q60 96 70 88 Q94 64 82 36 Q70 16 50 30Z" fill="#e53935" ${O}/>` +
+    `<path d="M50 30 Q50 16 56 8" fill="none" stroke="#5d4037" stroke-width="4"/><path d="M54 18 Q66 6 76 12 Q66 24 54 18Z" fill="#66bb6a" ${O}/>`],
+  ['banana', 'food', 'Банан', 'Банан', 'Banana',
+    `<path d="M20 20 Q14 70 60 84 Q86 90 92 76 Q60 76 40 56 Q28 40 30 18Z" fill="#ffe14d" ${O}/><path d="M20 20 L22 10 L30 12 L30 18Z" fill="#6d4c41" ${O}/>`],
+  ['watermelon', 'food', 'Дарбыз', 'Арбуз', 'Watermelon',
+    `<path d="M6 40 Q50 120 94 40Z" fill="#43a047" ${O}/><path d="M14 42 Q50 106 86 42Z" fill="#ef5350"/>` +
+    [[34, 54], [50, 62], [66, 54], [42, 70], [58, 70]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="2.5" ry="4" fill="#2b2b3a"/>`).join('')],
+  ['carrot', 'food', 'Сабиз', 'Морковка', 'Carrot',
+    `<path d="M50 30 Q34 6 40 4 Q50 12 50 24 Q54 6 62 6 Q60 22 52 30Z" fill="#66bb6a" ${O}/>` +
+    `<path d="M34 30 Q50 22 66 30 Q60 70 50 96 Q40 70 34 30Z" fill="#ff8f00" ${O}/><path d="M40 44 L48 44 M52 58 L58 58 M44 72 L50 72" ${O}/>`],
+  ['bread', 'food', 'Нан', 'Лепёшка', 'Bread',
+    `<ellipse cx="50" cy="54" rx="42" ry="36" fill="#d4a056" ${O}/><ellipse cx="50" cy="54" rx="24" ry="20" fill="#e8c07d" ${O}/>` +
+    [[44, 48], [56, 48], [50, 58], [42, 60], [58, 60]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="#8d6e63"/>`).join('')],
+  ['cake', 'food', 'Торт', 'Торт', 'Cake',
+    `<rect x="14" y="44" width="72" height="44" rx="6" fill="#f8bbd0" ${O}/><path d="M14 54 Q24 64 32 54 Q42 64 50 54 Q58 64 68 54 Q76 64 86 54 L86 50 L14 50Z" fill="#fff"/>` +
+    `<rect x="46" y="22" width="8" height="22" fill="#90caf9" ${O}/><path d="M50 8 Q56 16 50 20 Q44 16 50 8Z" fill="#ffb300"/>`],
+  ['icecream', 'food', 'Балмуздак', 'Мороженое', 'Ice cream',
+    `<path d="M30 50 L50 96 L70 50Z" fill="#e0a458" ${O}/><circle cx="38" cy="42" r="14" fill="#f48fb1" ${O}/><circle cx="62" cy="42" r="14" fill="#a5d6a7" ${O}/>` +
+    `<circle cx="50" cy="26" r="15" fill="#fff59d" ${O}/><circle cx="50" cy="10" r="5" fill="#e53935"/>`],
+  // ── Предметы ──
+  ['ball', 'things', 'Топ', 'Мяч', 'Ball',
+    `<circle cx="50" cy="50" r="40" fill="#fff" ${O}/><path d="M50 10 Q30 50 50 90 M10 50 Q50 30 90 50" fill="none" stroke="#e53935" stroke-width="5"/>`],
+  ['star', 'things', 'Жылдыз', 'Звезда', 'Star',
+    `<path d="M50 6 L62 36 L94 38 L68 58 L78 90 L50 72 L22 90 L32 58 L6 38 L38 36Z" fill="#ffd54f" ${O}/>` + eyes(42, 58, 48, 3.5) + smile(50, 58, 5)],
+  ['heart', 'things', 'Жүрөк', 'Сердце', 'Heart',
+    `<path d="M50 88 Q6 58 10 32 Q14 10 34 12 Q46 14 50 28 Q54 14 66 12 Q86 10 90 32 Q94 58 50 88Z" fill="#ef5350" ${O}/>`],
+  ['flower', 'things', 'Гүл', 'Цветок', 'Flower',
+    `<path d="M50 56 L50 96" stroke="#43a047" stroke-width="5"/><path d="M50 80 Q30 70 26 78 Q36 90 50 84Z" fill="#66bb6a" ${O}/>` +
+    [0, 72, 144, 216, 288].map((a) => `<ellipse cx="50" cy="20" rx="12" ry="18" fill="#f06292" ${O} transform="rotate(${a} 50 38)"/>`).join('') +
+    `<circle cx="50" cy="38" r="11" fill="#ffd54f" ${O}/>`],
+  ['tree', 'things', 'Дарак', 'Дерево', 'Tree',
+    `<rect x="42" y="60" width="16" height="34" fill="#8d6e63" ${O}/><circle cx="50" cy="38" r="30" fill="#66bb6a" ${O}/><circle cx="30" cy="52" r="16" fill="#66bb6a" ${O}/><circle cx="70" cy="52" r="16" fill="#66bb6a" ${O}/>` +
+    `<circle cx="40" cy="34" r="4" fill="#e53935"/><circle cx="62" cy="44" r="4" fill="#e53935"/><circle cx="50" cy="22" r="4" fill="#e53935"/>`],
+  ['house', 'things', 'Үй', 'Дом', 'House',
+    `<rect x="16" y="44" width="68" height="48" fill="#ffcc80" ${O}/><path d="M8 48 L50 10 L92 48Z" fill="#e53935" ${O}/>` +
+    `<rect x="42" y="62" width="16" height="30" fill="#8d6e63" ${O}/><rect x="22" y="54" width="14" height="14" fill="#bbdefb" ${O}/><rect x="64" y="54" width="14" height="14" fill="#bbdefb" ${O}/>`],
+  ['book', 'things', 'Китеп', 'Книга', 'Book',
+    `<path d="M50 24 Q30 14 8 20 L8 84 Q30 78 50 88 Q70 78 92 84 L92 20 Q70 14 50 24Z" fill="#fff" ${O}/><line x1="50" y1="24" x2="50" y2="88" ${O}/>` +
+    `<path d="M16 34 L42 36 M16 46 L42 48 M58 36 L84 34 M58 48 L84 46" stroke="#90a4ae" stroke-width="3"/>`],
+  ['clock', 'things', 'Саат', 'Часы', 'Clock',
+    `<circle cx="50" cy="52" r="40" fill="#fff" ${O}/><circle cx="50" cy="52" r="34" fill="none" stroke="#4f9dff" stroke-width="4"/>` +
+    `<line x1="50" y1="52" x2="50" y2="28" stroke="#2b2b3a" stroke-width="5" stroke-linecap="round"/><line x1="50" y1="52" x2="66" y2="60" stroke="#2b2b3a" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="52" r="4" fill="#e53935"/>`],
+  ['gift', 'things', 'Белек', 'Подарок', 'Gift',
+    `<rect x="14" y="40" width="72" height="52" rx="4" fill="#7e57c2" ${O}/><rect x="10" y="30" width="80" height="16" rx="4" fill="#9575cd" ${O}/>` +
+    `<rect x="44" y="30" width="12" height="62" fill="#ffd54f"/><path d="M50 30 Q30 6 24 22 Q30 32 50 30 Q70 32 76 22 Q70 6 50 30Z" fill="#ffd54f" ${O}/>`],
+  ['balloon', 'things', 'Шар', 'Шарик', 'Balloon',
+    `<ellipse cx="50" cy="38" rx="28" ry="34" fill="#4fc3f7" ${O}/><path d="M46 72 L54 72 L50 78Z" fill="#4fc3f7" ${O}/><path d="M50 78 Q40 88 52 98" fill="none" stroke="#2b2b3a" stroke-width="2"/>` +
+    `<ellipse cx="40" cy="26" rx="5" ry="9" fill="#fff" opacity=".6"/>`],
+  ['sun', 'things', 'Күн', 'Солнце', 'Sun',
+    [0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<rect x="46" y="2" width="8" height="18" rx="4" fill="#ffb300" transform="rotate(${a} 50 50)"/>`).join('') +
+    `<circle cx="50" cy="50" r="28" fill="#ffd54f" ${O}/>` + eyes(42, 58, 46, 4) + smile(50, 58, 7)],
+  ['cloud', 'things', 'Булут', 'Облако', 'Cloud',
+    `<path d="M22 76 Q4 76 6 60 Q8 46 24 48 Q24 28 44 28 Q58 20 68 36 Q90 32 92 54 Q96 76 76 76Z" fill="#fff" ${O}/>` + eyes(42, 60, 56, 4) + smile(51, 64, 5)],
+  ['pencil', 'things', 'Карандаш', 'Карандаш', 'Pencil',
+    `<g transform="rotate(-40 50 50)"><rect x="40" y="10" width="20" height="62" fill="#fdd835" ${O}/><path d="M40 72 L50 94 L60 72Z" fill="#ffe0b2" ${O}/><path d="M46 86 L50 94 L54 86Z" fill="#2b2b3a"/>` +
+    `<rect x="40" y="4" width="20" height="10" fill="#f48fb1" ${O}/></g>`],
+];
+
+export const CHARACTERS: LibItem[] = C.map(([id, category, ky, ru, en, svg]) => ({
+  id,
+  category,
+  names: { ky, ru, en },
+  svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -6 108 108">${svg}</svg>`,
+}));

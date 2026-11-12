@@ -1,0 +1,9 @@
+node_modules/
+client/dist/
+client/test-results/
+client/playwright-report/
+client/e2e/out/
+server/config/config.php
+server/public/uploads/*
+!server/public/uploads/.htaccess
+.DS_Store
