@@ -22,7 +22,10 @@ createRoot(document.getElementById('root')!).render(
 
 // Офлайн-режим: после первой загрузки редактор открывается без интернета
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
-  });
+  const register = () => {
+    navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('[kidcode] service worker:', e));
+  };
+  // Модуль может выполниться уже после события load — тогда регистрируем сразу
+  if (document.readyState === 'complete') register();
+  else window.addEventListener('load', register);
 }
