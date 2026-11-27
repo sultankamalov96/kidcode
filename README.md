@@ -61,7 +61,14 @@ cd client && npm run build && cd ..
 php -S 0.0.0.0:8080 -t client/dist server/serve.php
 ```
 
-**Версия без сервера** для бесплатного статического хостинга (Netlify, Cloudflare Pages): `npm run build:static` собирает её в `client/dist-static`. В ней скрыты облако, QR-ссылки, режим «Повтори», видеоуроки и обратная связь; остальное работает. Папку достаточно перетащить на app.netlify.com/drop. Проверка: `npx playwright test -c playwright.static.config.ts`.
+**Версия без сервера** для бесплатного статического хостинга (Netlify, Cloudflare Pages): `npm run build:static` собирает её в `client/dist-static`. В ней скрыты облако, QR-ссылки, режим «Повтори», видеоуроки и обратная связь; остальное работает. Папку достаточно перетащить на app.netlify.com/drop.
+
+**Опубликованная версия:** https://sultankamalov96.github.io (GitHub Pages). Публичный репозиторий `sultankamalov96.github.io` содержит только готовую сборку, исходный код остаётся в приватном `kidcode`. Как обновить сайт:
+
+```sh
+cd client && npm run build:pages          # сборка без сервера + 404.html и .nojekyll для GitHub Pages
+# затем скопировать client/dist-static/ в клон репозитория sultankamalov96.github.io, закоммитить и отправить
+``` Проверка: `npx playwright test -c playwright.static.config.ts`.
 
 Тест облака запускается отдельно, когда API поднят: `KIDCODE_API=http://127.0.0.1:8080 npx playwright test e2e/cloud.spec.ts`.
 

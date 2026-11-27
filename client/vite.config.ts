@@ -1,7 +1,20 @@
 import { defineConfig, type Plugin } from 'vitest/config';
 import react from '@vitejs/plugin-react';
-import { readdirSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+/** В статической сборке защита (CSP) дублируется в самой странице: GitHub Pages не умеет свои заголовки */
+function staticCsp(): Plugin {
+  return {
+    name: 'kidcode-static-csp',
+    apply: 'build',
+    transformIndexHtml(html) {
+      if (process.env.VITE_STATIC !== '1') return html;
+      const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'";
+      return html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${csp}" />`);
+    },
+  };
+}
 
 /** Пишет dist/precache.json — список всех файлов сборки для service worker */
 function precacheList(): Plugin {
@@ -19,7 +32,7 @@ function precacheList(): Plugin {
         }
       };
       walk(dir);
-      const list = files.filter((f) => !/(sw\.js|precache\.json|\.htaccess|_redirects|_headers)$/.test(f) && !f.endsWith('.map'));
+      const list = files.filter((f) => !/(sw\.js|precache\.json|\.htaccess|_redirects|_headers|404\.html|\.nojekyll)$/.test(f) && !f.endsWith('.map'));
       writeFileSync(join(dir, 'precache.json'), JSON.stringify(list));
       if (process.env.VITE_STATIC === '1') {
         // Netlify и Cloudflare Pages: адреса /help, /privacy отдают index.html; заголовки безопасности
@@ -39,6 +52,12 @@ function precacheList(): Plugin {
           '',
         ].join('\n'));
       }
+      if (process.env.GH_PAGES === '1') {
+        // GitHub Pages не знает _redirects: /help и /privacy отдаются через 404.html (копия index.html)
+        copyFileSync(join(dir, 'index.html'), join(dir, '404.html'));
+        // Без .nojekyll GitHub пропускает обработку файлов через Jekyll
+        writeFileSync(join(dir, '.nojekyll'), '');
+      }
     },
   };
 }
@@ -53,7 +72,7 @@ const apiProxy = {
 };
 
 export default defineConfig({
-  plugins: [react(), precacheList()],
+  plugins: [react(), staticCsp(), precacheList()],
   server: { proxy: apiProxy },
   preview: { proxy: apiProxy },
   build: {
