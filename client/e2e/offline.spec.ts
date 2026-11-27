@@ -25,3 +25,14 @@ test('после первой загрузки редактор открывае
   await expect(page.locator('.script .block')).toHaveCount(1);
   await context.setOffline(false);
 });
+
+test('service worker ставится, даже если /help отдаётся с кодом 404 (как на GitHub Pages)', async ({ page }) => {
+  await page.route('**/help', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '<!doctype html><title>404</title>' }));
+  await page.goto('/');
+  await expect(page.locator('.stage')).toBeVisible();
+  const ok = await page.evaluate(async () => {
+    const r = await Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise((res) => setTimeout(() => res(false), 15000))]);
+    return r;
+  });
+  expect(ok).toBe(true);
+});
