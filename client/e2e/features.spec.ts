@@ -31,7 +31,7 @@ test('2. долгое нажатие на блок произносит его �
   await page.mouse.down();
   await page.waitForTimeout(800);
   await page.mouse.up();
-  expect(await page.evaluate(() => (window as any).__spoken)).toEqual(['Вправо']);
+  await expect.poll(() => page.evaluate(() => (window as any).__spoken)).toEqual(['Вправо']);
   await expect(page.locator('.script')).toHaveCount(0);
 });
 

@@ -1,5 +1,6 @@
 // Озвучка названий блоков для детей, которые ещё плохо читают.
-// 1) Запись диктора: /voice/<язык>/<ключ>.mp3 (кладётся заказчиком, см. docs/VOICE.md).
+// 1) Запись диктора: /voice/<язык>/<ключ>.mp3 (кладётся заказчиком, см. docs/VOICE.md),
+//    если она перечислена в /voice/index.json — так нет лишних запросов за отсутствующими файлами.
 // 2) Иначе — синтезатор речи браузера (Web Speech API).
 // Для кыргызского у браузеров обычно нет голоса: тогда текст читает русский голос (кириллица).
 import { playDataUrl } from './index';
@@ -7,10 +8,28 @@ import { translate } from '../i18n';
 
 const missing = new Set<string>();
 const files = new Map<string, Promise<string | null>>();
+let index: Promise<Set<string>> | null = null;
+
+/** Список записей диктора: { "ky": ["block.HOP", …], … }. Загружается один раз. */
+function available(): Promise<Set<string>> {
+  if (!index) {
+    index = (async () => {
+      try {
+        const res = await fetch('/voice/index.json');
+        if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) return new Set<string>();
+        const data = (await res.json()) as Record<string, string[]>;
+        return new Set(Object.entries(data).flatMap(([lang, keys]) => (Array.isArray(keys) ? keys.map((k) => `${lang}/${k}`) : [])));
+      } catch {
+        return new Set<string>();
+      }
+    })();
+  }
+  return index;
+}
 
 async function recordedUrl(lang: string, key: string): Promise<string | null> {
   const id = `${lang}/${key}`;
-  if (missing.has(id)) return null;
+  if (missing.has(id) || !(await available()).has(id)) return null;
   let p = files.get(id);
   if (!p) {
     p = (async () => {
@@ -64,4 +83,9 @@ export async function speakKey(key: string, lang: string): Promise<void> {
   } else u.lang = lang;
   u.rate = 0.9;
   synth.speak(u);
+}
+
+/** Заранее загрузить список записей — вызывается при старте редактора */
+export function preloadVoiceIndex() {
+  void available();
 }

@@ -35,6 +35,7 @@ import { Celebration } from '../ui/Celebration';
 import { SamplePlayer } from '../ui/SamplePlayer';
 import { unlockAudio } from '../audio';
 import { api } from '../storage/api';
+import { preloadVoiceIndex } from '../audio/voice';
 
 function Modals() {
   const modal = useUi((s) => s.modal);
@@ -154,6 +155,7 @@ export function Editor() {
       } else newProject();
       installSession();
       startRuntime();
+      preloadVoiceIndex();
       // Обезличенный счётчик посещений; без сервера просто молчим
       if (HAS_SERVER) void api.post('/api/visit', {}, { auth: false, timeoutMs: 4000 }).catch(() => {});
       setReady(true);
