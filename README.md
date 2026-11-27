@@ -54,6 +54,15 @@ php -S 127.0.0.1:8080 -t server/public server/dev-router.php
 # в другом терминале: cd client && npm run dev   (запросы /api уходят на :8080)
 ```
 
+Весь сайт одной командой, как на хостинге (собранный редактор + API + админка на одном адресе):
+
+```sh
+cd client && npm run build && cd ..
+php -S 0.0.0.0:8080 -t client/dist server/serve.php
+```
+
+**Версия без сервера** для бесплатного статического хостинга (Netlify, Cloudflare Pages): `npm run build:static` собирает её в `client/dist-static`. В ней скрыты облако, QR-ссылки, режим «Повтори», видеоуроки и обратная связь; остальное работает. Папку достаточно перетащить на app.netlify.com/drop. Проверка: `npx playwright test -c playwright.static.config.ts`.
+
 Тест облака запускается отдельно, когда API поднят: `KIDCODE_API=http://127.0.0.1:8080 npx playwright test e2e/cloud.spec.ts`.
 
 Словари правятся в `tools/build_locales.py`, потом `python3 tools/build_locales.py client/src/i18n/locales`. Четвёртый язык — это новый файл `client/src/i18n/locales/<код>.json` с теми же ключами; код менять не нужно, язык сам появится в меню.

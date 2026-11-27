@@ -19,8 +19,26 @@ function precacheList(): Plugin {
         }
       };
       walk(dir);
-      const list = files.filter((f) => !/(sw\.js|precache\.json|\.htaccess)$/.test(f) && !f.endsWith('.map'));
+      const list = files.filter((f) => !/(sw\.js|precache\.json|\.htaccess|_redirects|_headers)$/.test(f) && !f.endsWith('.map'));
       writeFileSync(join(dir, 'precache.json'), JSON.stringify(list));
+      if (process.env.VITE_STATIC === '1') {
+        // Netlify и Cloudflare Pages: адреса /help, /privacy отдают index.html; заголовки безопасности
+        writeFileSync(join(dir, '_redirects'), '/*  /index.html  200\n');
+        writeFileSync(join(dir, '_headers'), [
+          '/*',
+          "  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          '  X-Content-Type-Options: nosniff',
+          '  Referrer-Policy: strict-origin-when-cross-origin',
+          '  Permissions-Policy: microphone=(self), camera=(), geolocation=()',
+          '/sw.js',
+          '  Cache-Control: no-cache',
+          '/index.html',
+          '  Cache-Control: no-cache',
+          '/assets/*',
+          '  Cache-Control: public, max-age=31536000, immutable',
+          '',
+        ].join('\n'));
+      }
     },
   };
 }

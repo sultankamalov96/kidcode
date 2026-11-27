@@ -7,3 +7,6 @@ server/config/config.php
 server/public/uploads/*
 !server/public/uploads/.htaccess
 .DS_Store
+client/dist-static/
+kidcode-site.zip
+*.tsbuildinfo

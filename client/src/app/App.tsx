@@ -15,6 +15,7 @@ import { INITIAL_SHARE, findRestorable, installSession, newProject } from './ses
 import { cloud } from '../storage/cloud';
 import { ApiError } from '../storage/api';
 import { startRepeat, useRepeat } from './repeat';
+import { HAS_SERVER } from './features';
 import { t as tr } from '../i18n';
 import { CharacterGallery, BackgroundGallery } from '../ui/dialogs/Galleries';
 import { EditCharacter } from '../ui/dialogs/EditCharacter';
@@ -126,7 +127,7 @@ export function Editor() {
       const rec = await findRestorable();
       if (!alive) return;
       const ui = useUi.getState();
-      const share = INITIAL_SHARE;
+      const share = HAS_SERVER ? INITIAL_SHARE : null;
       if (share) {
         // Ссылка учителя (QR-код): копия проекта или задание «Повтори»
         const openShared = async () => {
@@ -154,7 +155,7 @@ export function Editor() {
       installSession();
       startRuntime();
       // Обезличенный счётчик посещений; без сервера просто молчим
-      void api.post('/api/visit', {}, { auth: false, timeoutMs: 4000 }).catch(() => {});
+      if (HAS_SERVER) void api.post('/api/visit', {}, { auth: false, timeoutMs: 4000 }).catch(() => {});
       setReady(true);
     })();
     return () => { alive = false; };

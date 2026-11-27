@@ -7,6 +7,7 @@ import { unlockAudio } from '../audio';
 import { Logo } from './Logo';
 import { maybeCelebrate } from './Celebration';
 import { SampleButton } from './SamplePlayer';
+import { HAS_SERVER } from '../app/features';
 import { canRecordVideo, downloadBlob, startVideo, stopVideo, useVideo, MAX_VIDEO_SEC } from '../stage/videoRecorder';
 
 export function TopBar() {
@@ -73,12 +74,12 @@ export function TopBar() {
         {btn('open', 'top.open', () => ui.open('open'))}
       </div>
       <div className="tb-group right">
-        {btn('video', 'top.videos', () => ui.open('videos'))}
+        {HAS_SERVER && btn('video', 'top.videos', () => ui.open('videos'))}
         <a className="tb-btn" href="/help" target="_blank" rel="noopener" title={t('top.help')} aria-label={t('top.help')}>
           <Icon name="help" />
           <span className="tb-label">{t('top.help')}</span>
         </a>
-        {btn('mail', 'top.feedback', () => ui.open('feedback'))}
+        {HAS_SERVER && btn('mail', 'top.feedback', () => ui.open('feedback'))}
         <label className="lang" title={t('top.language')}>
           <Icon name="globe" />
           <select value={lang} onChange={(e) => setLang(e.target.value)} aria-label={t('top.language')}>

@@ -4,6 +4,7 @@ import type { BackgroundRef, Character, ImageRef } from '../model/types';
 import type { LibItem, Names, SoundItem } from './types';
 import { SOUNDS } from './sounds';
 import { api } from '../storage/api';
+import { HAS_SERVER } from '../app/features';
 
 export type { LibItem, SoundItem, Names };
 
@@ -30,7 +31,7 @@ export function loadLibrary(): Promise<void> {
         it.frames?.forEach((svg, i) => byId.set(frameId(it.id, i), { id: frameId(it.id, i), category: 'frames', names: it.names, svg }));
       }
       // Дополнения из админ-панели. Без сервера просто пропускаем.
-      try {
+      if (HAS_SERVER) try {
         const extra = await api.get<{ items: ServerAsset[] }>('/api/assets', { timeoutMs: 3000 });
         for (const a of extra.items) {
           const names: Names = { ky: a.name_ky, ru: a.name_ru, en: a.name_en };

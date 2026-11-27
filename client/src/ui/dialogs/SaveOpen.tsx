@@ -12,6 +12,7 @@ import { ApiError } from '../../storage/api';
 import { ProjectError } from '../../model/validate';
 import { sceneThumbnail } from '../../storage/thumbnail';
 import { endRepeat } from '../../app/repeat';
+import { HAS_SERVER } from '../../app/features';
 
 function errKey(e: unknown): string {
   if (e instanceof ApiError || e instanceof ProjectError) return e.key;
@@ -68,7 +69,7 @@ export function SaveDialog() {
           <Icon name="computer" size={40} />
           <span>{t('save.toComputer')}</span>
         </button>
-        <button
+        {HAS_SERVER && <button
           className="choice wide"
           disabled={busy}
           onClick={async () => {
@@ -93,7 +94,7 @@ export function SaveDialog() {
           <Icon name="cloud" size={40} />
           <span>{t('save.toCloud')}</span>
           {cloud.isLoggedIn() && <small>{cloud.nickname()}</small>}
-        </button>
+        </button>}
       </div>
     </Modal>
   );
@@ -112,10 +113,12 @@ export function OpenDialog() {
           <Icon name="computer" size={40} />
           <span>{t('open.fromComputer')}</span>
         </button>
-        <button className="choice wide" onClick={() => ui.open(cloud.isLoggedIn() ? 'cloudProjects' : 'cloudAuth', { then: 'list' })}>
-          <Icon name="cloud" size={40} />
-          <span>{t('open.fromCloud')}</span>
-        </button>
+        {HAS_SERVER && (
+          <button className="choice wide" onClick={() => ui.open(cloud.isLoggedIn() ? 'cloudProjects' : 'cloudAuth', { then: 'list' })}>
+            <Icon name="cloud" size={40} />
+            <span>{t('open.fromCloud')}</span>
+          </button>
+        )}
         <button className="choice wide" onClick={() => guard(() => ui.open('templates'))}>
           <Icon name="plus" size={40} />
           <span>{t('open.new')}</span>

@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "build:static": "tsc -b && VITE_STATIC=1 vite build --outDir dist-static"
   },
   "dependencies": {
     "@fontsource/nunito": "^5.1.0",
